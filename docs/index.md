@@ -17,7 +17,7 @@ O SCSI é uma plataforma web multi-tenant moderna projetada para centralizar a o
 - **[Registro de ADRs (Decisões Arquiteturais)](adr/index.md):** Registro das 14 decisões arquiteturais fundamentais adotadas no projeto.
 
 ### 2. Especificação Mestre
-- **[PRD Completo](../PRD.md):** Documento de Requisitos de Produto, contendo regras de negócio detalhadas, casos de uso, infraestrutura e critérios de aceite.
+- **[PRD Completo](PRD.md):** Documento de Requisitos de Produto, contendo regras de negócio detalhadas, casos de uso, infraestrutura e critérios de aceite.
 
 ---
 

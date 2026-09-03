@@ -1,0 +1,82 @@
+# ==============================================================================
+# MkDocs Configuration — SCSI
+# Material Theme + Mermaid Integration (PRD Sections 9, 45.11 and Sprint 1)
+# ==============================================================================
+
+site_name: SCSI — Documentação Técnica
+site_description: Sistema de Gestão para Corretora de Seguros Inteligente
+site_author: Equipe de Engenharia SCSI
+site_url: https://docs.scsi.digital
+
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  language: pt-BR
+  palette:
+    - scheme: default
+      primary: green
+      accent: green
+      toggle:
+        icon: material/brightness-7
+        name: Modo Escuro
+    - scheme: slate
+      primary: green
+      accent: green
+      toggle:
+        icon: material/brightness-4
+        name: Modo Claro
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.sections
+    - navigation.expand
+    - content.code.copy
+
+plugins:
+  - search
+  - mermaid2:
+      javascript: https://unpkg.com/mermaid@10/dist/mermaid.min.js
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Início: index.md
+  - PRD (Requisitos): PRD.md
+  - Arquitetura: architecture.md
+  - Diagramas de Fluxo (Mermaid): diagrams.md
+  - Convenções de Código: conventions.md
+  - Glossário & Nomenclatura: naming_and_domain.md
+  - Matriz de Permissões: permissions_matrix.md
+  - Validação do Design System: design_system_validation.md
+  - Decisões Arquiteturais (ADRs):
+      - Catálogo de ADRs: adr/index.md
+      - ADR-001 Shared DB/Schema: adr/ADR-001-shared-database-shared-schema.md
+      - ADR-002 Camadas de Tenant: adr/ADR-002-tenant-enforcement-layers.md
+      - ADR-003 CustomUser por Email: adr/ADR-003-custom-user-email-auth.md
+      - ADR-004 Server-Rendered Django CBV: adr/ADR-004-server-rendered-django-cbv.md
+      - ADR-005 Celery, RabbitMQ & Redis: adr/ADR-005-celery-rabbitmq-redis.md
+      - ADR-006 Tools de IA via Services: adr/ADR-006-ai-tools-via-services.md
+      - ADR-007 Storage Protegido: adr/ADR-007-protected-media-storage.md
+      - ADR-008 Docker Swarm Produção: adr/ADR-008-docker-swarm-production.md
+      - ADR-009 Traefik DNS-01 Cloudflare: adr/ADR-009-traefik-dns01-cloudflare.md
+      - ADR-010 Advisory Lock Migrations: adr/ADR-010-postgresql-advisory-lock-migrations.md
+      - ADR-011 Arquivo Único Settings: adr/ADR-011-single-settings-file.md
+      - ADR-012 Critérios de Aceite MVP: adr/ADR-012-manual-acceptance-criteria-mvp.md
+      - ADR-013 Streaming de Chat IA: adr/ADR-013-http-streaming-ai-chat.md
+      - ADR-014 Volume Nomeado Mídia: adr/ADR-014-named-docker-volume-media.md

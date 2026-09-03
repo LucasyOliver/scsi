@@ -2330,17 +2330,17 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 1 — Bootstrap Django e infraestrutura local
 
-- [ ] Criar `.venv`.
-- [ ] Criar projeto Django.
-- [ ] Manter `manage.py` na raiz.
-- [ ] Criar `core`.
-- [ ] Criar `base`.
-- [ ] Criar Compose.
-- [ ] Configurar PostgreSQL.
-- [ ] Configurar `.env` e `.env.example`.
-- [ ] Implementar `/health/` sem banco.
-- [ ] Configurar MkDocs.
-- [ ] Configurar Mermaid.
+- [X] Criar `.venv`.
+- [X] Criar projeto Django.
+- [X] Manter `manage.py` na raiz.
+- [X] Criar `core`.
+- [X] Criar `base`.
+- [X] Criar Compose.
+- [X] Configurar PostgreSQL.
+- [X] Configurar `.env` e `.env.example`.
+- [X] Implementar `/health/` sem banco.
+- [X] Configurar MkDocs.
+- [X] Configurar Mermaid.
 
 **Aceite:** projeto inicia localmente e `/health/` retorna 200 sem acesso ao banco.
 
