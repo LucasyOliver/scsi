@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ConcreteOS — Design System</title>
+<script src="https://cdn.tailwindcss.com/"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com/">
+<link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+<style>
+body {
+  font-family: 'Inter', sans-serif;
+  letter-spacing: -0.01em;
+  background-color: #F7F7F5;
+  color: #0E0E0E;
+}
+.card-shadow {
+  box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+}
+.card-border {
+  border: 1px solid rgba(0,0,0,0.06);
+}
+.animate-dash {
+  stroke-dasharray: 4 4;
+  animation: dash 20s linear infinite;
+}
+@keyframes dash {
+  to { stroke-dashoffset: -100; }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-2px); }
+  20%, 40%, 60%, 80% { transform: translateX(2px); }
+}
+.hover\:animate-shake:hover {
+  animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+/* Design System Nav */
+.ds-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: white;
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+  backdrop-filter: blur(12px);
+  background: rgba(255,255,255,0.95);
+}
+.ds-nav a {
+  white-space: nowrap;
+}
+.ds-nav::-webkit-scrollbar {
+  display: none;
+}
+
+/* Section styling */
+.ds-section {
+  padding-top: 5rem;
+  padding-bottom: 4rem;
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+}
+.ds-section-title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: #0E0E0E;
+  margin-bottom: 0.5rem;
+}
+.ds-section-desc {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: #6B7280;
+  margin-bottom: 2.5rem;
+}
+.ds-subsection-title {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 500;
+  color: #0E0E0E;
+  margin-bottom: 1.5rem;
+  margin-top: 2.5rem;
+}
+.ds-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  color: #6B7280;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.75rem;
+}
+</style>
+</head>
+<body class="antialiased selection:bg-[#166534] selection:text-white">
+
+<!-- ================================================================ -->
+<!-- DESIGN SYSTEM NAVIGATION -->
+<!-- ================================================================ -->
+<nav class="ds-nav">
+  <div class="container mx-auto px-6 flex items-center gap-6 py-3 overflow-x-auto">
+    <span class="text-sm font-semibold tracking-tighter text-[#0E0E0E] flex-shrink-0">CONCRETE<span class="text-[#6B7280]">OS</span> <span class="text-xs font-medium text-[#6B7280] ml-1">Design System</span></span>
+    <div class="flex items-center gap-4 text-xs font-medium text-[#6B7280]">
+      <a href="#shell" class="hover:text-[#0E0E0E] transition-colors">Shell</a>
+      <a href="#typography" class="hover:text-[#0E0E0E] transition-colors">Typography</a>
+      <a href="#colors" class="hover:text-[#0E0E0E] transition-colors">Colors</a>
+      <a href="#navigation" class="hover:text-[#0E0E0E] transition-colors">Navigation</a>
+      <a href="#buttons" class="hover:text-[#0E0E0E] transition-colors">Buttons</a>
+      <a href="#badges" class="hover:text-[#0E0E0E] transition-colors">Badges</a>
+      <a href="#cards" class="hover:text-[#0E0E0E] transition-colors">Cards</a>
+      <a href="#alerts" class="hover:text-[#0E0E0E] transition-colors">Alerts</a>
+      <a href="#tables" class="hover:text-[#0E0E0E] transition-colors">Tables</a>
+      <a href="#layouts" class="hover:text-[#0E0E0E] transition-colors">Layouts</a>
+      <a href="#motion" class="hover:text-[#0E0E0E] transition-colors">Motion</a>
+      <a href="#icons" class="hover:text-[#0E0E0E] transition-colors">Icons</a>
+    </div>
+  </div>
+</nav>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 0 — APPLICATION SHELL (Clone) -->
+<!-- ================================================================ -->
+<section id="shell" class="overflow-hidden card-border bg-[#E9EEF3] border-b pt-6 pb-24 relative" style="margin-top: 48px;">
+  <!-- Navigation -->
+  <nav class="container mx-auto px-6 flex justify-between items-center mb-24 relative z-10">
+    <div class="text-xl font-semibold tracking-tighter text-[#0E0E0E]">
+      CONCRETE<span class="text-[#6B7280]">OS</span>
+    </div>
+    <div class="hidden md:flex items-center gap-8 text-sm font-medium text-[#6B7280]">
+      <a href="#" class="hover:text-[#0E0E0E] transition-colors">Product</a>
+      <a href="#" class="hover:text-[#0E0E0E] transition-colors">Solutions</a>
+      <a href="#" class="hover:text-[#0E0E0E] transition-colors">Pricing</a>
+    </div>
+    <div class="flex items-center gap-4">
+      <a href="#" class="text-sm font-medium text-[#0E0E0E] hidden md:block">Log in</a>
+      <a href="#" class="bg-[#0E0E0E] text-white text-sm font-medium px-4 py-2 rounded-[10px] hover:bg-black/80 transition-colors">Contact Sales</a>
+    </div>
+  </nav>
+
+  <!-- Hero Content -->
+  <div class="container mx-auto px-6 relative z-10">
+    <div class="max-w-3xl mx-auto text-center flex flex-col items-center">
+      <h1 class="md:text-7xl leading-[1.05] text-5xl font-medium text-[#0E0E0E] tracking-tight mb-6">ConcreteOS Design System</h1>
+      <p class="text-lg md:text-xl text-[#6B7280] mb-10 font-normal">
+        Pattern library and visual documentation for the ConcreteOS interface.<br class="hidden sm:block"> Every component, color, and interaction — faithfully preserved.
+      </p>
+      <div class="flex flex-col items-center w-full sm:w-auto">
+        <div class="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto mb-4">
+          <a href="#typography" class="w-full sm:w-auto bg-[#166534] text-white text-base font-medium px-8 py-3.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm flex items-center justify-center gap-2">
+            Explore Components
+            <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+          </a>
+          <a href="#colors" class="w-full sm:w-auto bg-white text-[#0E0E0E] text-base font-medium px-8 py-3.5 rounded-[10px] card-border hover:bg-gray-50 transition-colors shadow-sm flex items-center justify-center gap-2">
+            View Colors
+            <iconify-icon icon="solar:eye-linear"></iconify-icon>
+          </a>
+        </div>
+        <p class="text-sm font-medium text-[#6B7280]">Extracted from the ConcreteOS landing page reference.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 1 — TYPOGRAPHY -->
+<!-- ================================================================ -->
+<section id="typography" class="ds-section">
+  <div class="container mx-auto px-6">
+    <h2 class="ds-section-title">1. Typography</h2>
+    <p class="ds-section-desc">All typographic styles used in the ConcreteOS interface, rendered with original classes.</p>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+      <!-- Header -->
+      <div class="grid grid-cols-3 gap-4 bg-[#F9FAFB] p-4 border-b border-black/5 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+        <div>Style Name</div>
+        <div>Preview</div>
+        <div class="text-right">Specification</div>
+      </div>
+
+      <!-- Hero Title -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Hero Title</div>
+        <div><h1 class="text-5xl font-medium text-[#0E0E0E] tracking-tight leading-[1.05]">Hero Title</h1></div>
+        <div class="text-right text-xs text-[#6B7280]">text-5xl / md:text-7xl<br>font-medium · tracking-tight</div>
+      </div>
+
+      <!-- Section Heading (Large) -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Section Heading (L)</div>
+        <div><h2 class="text-4xl font-medium tracking-tight text-[#0E0E0E] leading-tight">Section Heading</h2></div>
+        <div class="text-right text-xs text-[#6B7280]">text-4xl / md:text-5xl<br>font-medium · tracking-tight</div>
+      </div>
+
+      <!-- Section Heading -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Section Heading</div>
+        <div><h2 class="text-3xl font-medium tracking-tight text-[#0E0E0E]">Section Heading</h2></div>
+        <div class="text-right text-xs text-[#6B7280]">text-3xl / md:text-4xl<br>font-medium · tracking-tight</div>
+      </div>
+
+      <!-- Card Title -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Card Title</div>
+        <div><h3 class="text-xl font-medium text-[#0E0E0E]">Card Title</h3></div>
+        <div class="text-right text-xs text-[#6B7280]">20px / 28px<br>font-medium</div>
+      </div>
+
+      <!-- Subsection Title -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Subsection Title</div>
+        <div><h3 class="text-lg font-medium text-[#0E0E0E]">Subsection Title</h3></div>
+        <div class="text-right text-xs text-[#6B7280]">18px / 28px<br>font-medium</div>
+      </div>
+
+      <!-- Body Text Large -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Body Text Large</div>
+        <div><p class="text-lg text-[#6B7280] font-normal">Body text large for hero subtitles and descriptions.</p></div>
+        <div class="text-right text-xs text-[#6B7280]">18px / 28px<br>font-normal · text-[#6B7280]</div>
+      </div>
+
+      <!-- Body Text -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Body Text</div>
+        <div><p class="text-base text-[#6B7280] leading-relaxed">Body text for descriptions and paragraph content across sections.</p></div>
+        <div class="text-right text-xs text-[#6B7280]">16px / 24px<br>leading-relaxed · text-[#6B7280]</div>
+      </div>
+
+      <!-- Small Text -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Small Text</div>
+        <div><p class="text-sm font-medium text-[#6B7280]">Small text for labels, nav links, and helper content.</p></div>
+        <div class="text-right text-xs text-[#6B7280]">14px / 20px<br>font-medium · text-[#6B7280]</div>
+      </div>
+
+      <!-- Caption -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Caption</div>
+        <div><span class="text-xs text-[#6B7280]">Caption text for metadata and secondary info.</span></div>
+        <div class="text-right text-xs text-[#6B7280]">12px / 16px<br>text-[#6B7280]</div>
+      </div>
+
+      <!-- Tiny -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Tiny (Timestamp)</div>
+        <div><span class="text-[10px] text-[#6B7280]">10:42 AM</span></div>
+        <div class="text-right text-xs text-[#6B7280]">10px<br>text-[#6B7280]</div>
+      </div>
+
+      <!-- Table Header -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Table Header</div>
+        <div><span class="text-xs font-medium text-[#6B7280] uppercase tracking-wider">TABLE HEADER LABEL</span></div>
+        <div class="text-right text-xs text-[#6B7280]">12px / 16px<br>uppercase · tracking-wider</div>
+      </div>
+
+      <!-- Logo / Brand -->
+      <div class="grid grid-cols-3 gap-4 p-6 border-b border-black/5 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Logo / Brand</div>
+        <div><span class="text-xl font-semibold tracking-tighter text-[#0E0E0E]">CONCRETE<span class="text-[#6B7280]">OS</span></span></div>
+        <div class="text-right text-xs text-[#6B7280]">20px / 28px<br>font-semibold · tracking-tighter</div>
+      </div>
+
+      <!-- Pricing -->
+      <div class="grid grid-cols-3 gap-4 p-6 items-center">
+        <div class="text-sm font-medium text-[#0E0E0E]">Pricing</div>
+        <div class="flex items-baseline gap-2">
+          <span class="text-4xl font-medium text-[#0E0E0E]">₹7,500</span>
+          <span class="text-sm text-[#6B7280]">/ month</span>
+        </div>
+        <div class="text-right text-xs text-[#6B7280]">text-3xl / text-4xl<br>font-medium</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 2 — COLORS, SURFACES & SEMANTIC STATES -->
+<!-- ================================================================ -->
+<section id="colors" class="ds-section">
+  <div class="container mx-auto px-6">
+    <h2 class="ds-section-title">2. Colors, Surfaces & Semantic States</h2>
+    <p class="ds-section-desc">Complete color palette, semantic states, and surface effects from the ConcreteOS interface.</p>
+
+    <!-- 2.1 Interface Colors -->
+    <h3 class="ds-subsection-title">2.1 — Interface Colors</h3>
+    <div class="grid grid-cols-3 md:grid-cols-6 gap-6 mb-10">
+      <div>
+        <div class="w-full h-20 rounded-[10px] bg-[#F7F7F5] card-border mb-2"></div>
+        <p class="text-xs font-medium text-[#0E0E0E]">Page Background</p>
+        <p class="text-xs text-[#6B7280]">#F7F7F5</p>
+      </div>
+      <div>
+        <div class="w-full h-20 rounded-[10px] bg-[#E9EEF3] card-border mb-2"></div>
+        <p class="text-xs font-medium text-[#0E0E0E]">Hero / Section BG</p>
+        <p class="text-xs text-[#6B7280]">#E9EEF3</p>
+      </div>
+      <div>
+        <div class="w-full h-20 rounded-[10px] bg-white card-border mb-2"></div>
+        <p class="text-xs font-medium text-[#0E0E0E]">Cards & Panels</p>
+        <p class="text-xs text-[#6B7280]">#FFFFFF</p>
+      </div>
+      <div>
+        <div class="w-full h-20 rounded-[10px] bg-[#F9FAFB] card-border mb-2"></div>
+        <p class="text-xs font-medium text-[#0E0E0E]">Table Header / Subtle</p>
+        <p class="text-xs text-[#6B7280]">#F9FAFB</p>
+      </div>
+      <div>
+        <div class="w-full h-20 rounded-[10px] bg-[#0E0E0E] mb-2"></div>
+        <p class="text-xs font-medium text-[#0E0E0E]">Primary Text</p>
+        <p class="text-xs text-[#6B7280]">#0E0E0E</p>
+      </div>
+      <div>
+        <div class="w-full h-20 rounded-[10px] bg-[#6B7280] mb-2"></div>
+        <p class="text-xs font-medium text-[#0E0E0E]">Secondary Text</p>
+        <p class="text-xs text-[#6B7280]">#6B7280</p>
+      </div>
+    </div>
+
+    <!-- 2.2 Semantic Colors -->
+    <h3 class="ds-subsection-title">2.2 — Semantic State Colors</h3>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-10">
+      <!-- Success -->
+      <div class="bg-white rounded-[14px] card-border p-6">
+        <div class="w-full h-16 rounded-[10px] bg-[#166534] mb-3"></div>
+        <p class="text-xs font-medium text-[#0E0E0E] mb-1">Success / Matched</p>
+        <p class="text-xs text-[#6B7280] mb-3">#166534</p>
+        <span class="inline-flex items-center gap-1.5 bg-[#166534]/10 text-[#166534] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+          <div class="w-1.5 h-1.5 rounded-full bg-[#166534]"></div> Matched
+        </span>
+      </div>
+      <!-- Error -->
+      <div class="bg-white rounded-[14px] card-border p-6">
+        <div class="w-full h-16 rounded-[10px] bg-[#D64545] mb-3"></div>
+        <p class="text-xs font-medium text-[#0E0E0E] mb-1">Error / Danger</p>
+        <p class="text-xs text-[#6B7280] mb-3">#D64545</p>
+        <span class="inline-flex items-center gap-1.5 bg-[#D64545]/10 text-[#D64545] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+          <div class="w-1.5 h-1.5 rounded-full bg-[#D64545]"></div> Payment Hold
+        </span>
+      </div>
+      <!-- Info -->
+      <div class="bg-white rounded-[14px] card-border p-6">
+        <div class="w-full h-16 rounded-[10px] bg-[#4A90E2] mb-3"></div>
+        <p class="text-xs font-medium text-[#0E0E0E] mb-1">Info / Pending</p>
+        <p class="text-xs text-[#6B7280] mb-3">#4A90E2</p>
+        <span class="inline-flex items-center gap-1.5 bg-[#4A90E2]/10 text-[#4A90E2] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+          <div class="w-1.5 h-1.5 rounded-full bg-[#4A90E2] animate-pulse"></div> Pending
+        </span>
+      </div>
+      <!-- Neutral -->
+      <div class="bg-white rounded-[14px] card-border p-6">
+        <div class="w-full h-16 rounded-[10px] bg-black/5 card-border mb-3"></div>
+        <p class="text-xs font-medium text-[#0E0E0E] mb-1">Neutral / Muted</p>
+        <p class="text-xs text-[#6B7280] mb-3">black/5</p>
+        <span class="text-xs font-medium text-[#6B7280] bg-black/5 px-2 py-1 rounded-[6px]">Order #8920</span>
+      </div>
+    </div>
+
+    <!-- 2.3 Surfaces & Effects -->
+    <h3 class="ds-subsection-title">2.3 — Surfaces & Effects</h3>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
+      <div class="bg-white rounded-[14px] card-shadow card-border p-6 text-center">
+        <p class="text-xs font-medium text-[#0E0E0E] mb-1">card-shadow</p>
+        <p class="text-xs text-[#6B7280]">0 10px 30px rgba(0,0,0,0.06)</p>
+      </div>
+      <div class="bg-white rounded-[14px] shadow-sm card-border p-6 text-center">
+        <p class="text-xs font-medium text-[#0E0E0E] mb-1">shadow-sm</p>
+        <p class="text-xs text-[#6B7280]">Tailwind shadow-sm</p>
+      </div>
+      <div class="bg-white rounded-[14px] shadow-md card-border p-6 text-center">
+        <p class="text-xs font-medium text-[#0E0E0E] mb-1">shadow-md</p>
+        <p class="text-xs text-[#6B7280]">Tailwind shadow-md</p>
+      </div>
+      <div class="bg-white rounded-[14px] card-border p-6 text-center">
+        <p class="text-xs font-medium text-[#0E0E0E] mb-1">card-border (no shadow)</p>
+        <p class="text-xs text-[#6B7280]">1px solid rgba(0,0,0,0.06)</p>
+      </div>
+    </div>
+
+    <!-- Dot Patterns & Borders -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+      <div class="relative h-32 rounded-[10px] bg-[#E9EEF3]/50 border border-black/5 overflow-hidden">
+        <div class="absolute inset-0 bg-[radial-gradient(#00000010_1px,transparent_1px)] [background-size:16px_16px] opacity-50"></div>
+        <div class="absolute inset-0 flex items-center justify-center">
+          <span class="text-xs font-medium text-[#0E0E0E] bg-white px-2 py-1 rounded-[6px]">Dot Pattern (dark)</span>
+        </div>
+      </div>
+      <div class="relative h-32 rounded-[10px] bg-[#F7F7F5] border border-black/5 overflow-hidden">
+        <div class="absolute inset-0 bg-[radial-gradient(#16653408_1px,transparent_1px)] [background-size:24px_24px]"></div>
+        <div class="absolute inset-0 flex items-center justify-center">
+          <span class="text-xs font-medium text-[#0E0E0E] bg-white px-2 py-1 rounded-[6px]">Dot Pattern (green)</span>
+        </div>
+      </div>
+      <div class="h-32 rounded-[10px] bg-white p-6 flex flex-col justify-center gap-3">
+        <div class="border-b border-black/5 pb-2"><span class="text-xs text-[#6B7280]">border-black/5</span></div>
+        <div class="border-b border-black/10 pb-2"><span class="text-xs text-[#6B7280]">border-black/10</span></div>
+        <div class="border-b border-[#D64545]/20 pb-2"><span class="text-xs text-[#6B7280]">border-[#D64545]/20</span></div>
+      </div>
+      <div class="h-32 rounded-[10px] bg-[#FFF9C4] border border-yellow-200/50 p-6 flex items-center justify-center">
+        <p class="text-sm font-medium text-black/80 leading-tight text-center">Post-it Yellow<br><span class="text-xs text-[#6B7280]">#FFF9C4</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 3 — NAVIGATION & STRUCTURE -->
+<!-- ================================================================ -->
+<section id="navigation" class="ds-section">
+  <div class="container mx-auto px-6">
+    <h2 class="ds-section-title">3. Navigation & Structure</h2>
+    <p class="ds-section-desc">Header navigation, footer, and structural chrome patterns.</p>
+
+    <!-- 3.1 Top Navigation -->
+    <h3 class="ds-subsection-title">3.1 — Top Navigation</h3>
+    <div class="bg-[#E9EEF3] rounded-[14px] card-border p-6">
+      <nav class="flex justify-between items-center">
+        <div class="text-xl font-semibold tracking-tighter text-[#0E0E0E]">
+          CONCRETE<span class="text-[#6B7280]">OS</span>
+        </div>
+        <div class="hidden md:flex items-center gap-8 text-sm font-medium text-[#6B7280]">
+          <a href="#" class="hover:text-[#0E0E0E] transition-colors">Product</a>
+          <a href="#" class="hover:text-[#0E0E0E] transition-colors">Solutions</a>
+          <a href="#" class="hover:text-[#0E0E0E] transition-colors">Pricing</a>
+        </div>
+        <div class="flex items-center gap-4">
+          <a href="#" class="text-sm font-medium text-[#0E0E0E] hidden md:block">Log in</a>
+          <a href="#" class="bg-[#0E0E0E] text-white text-sm font-medium px-4 py-2 rounded-[10px] hover:bg-black/80 transition-colors">Contact Sales</a>
+        </div>
+      </nav>
+    </div>
+
+    <!-- 3.2 Footer -->
+    <h3 class="ds-subsection-title">3.2 — Footer</h3>
+    <div class="bg-white rounded-[14px] card-border py-8 text-center">
+      <div class="text-xl font-semibold tracking-tighter text-[#0E0E0E] mb-4">
+        CONCRETE<span class="text-[#6B7280]">OS</span>
+      </div>
+      <p class="text-xs text-[#6B7280]">© 2024 ConcreteOS. All rights reserved. Industrial visibility software.</p>
+    </div>
+
+    <!-- 3.3 Mac Window Chrome -->
+    <h3 class="ds-subsection-title">3.3 — Browser Window Chrome</h3>
+    <div class="bg-white rounded-[18px] card-shadow card-border overflow-hidden max-w-2xl">
+      <div class="bg-[#F9FAFB] border-b border-black/5 px-4 py-3 flex items-center gap-2">
+        <div class="w-3 h-3 rounded-full bg-black/10"></div>
+        <div class="w-3 h-3 rounded-full bg-black/10"></div>
+        <div class="w-3 h-3 rounded-full bg-black/10"></div>
+        <div class="ml-4 text-xs font-medium text-[#6B7280] flex items-center gap-2">
+          <iconify-icon icon="solar:lock-linear"></iconify-icon> app.concreteos.com/reconciliation
+        </div>
+      </div>
+      <div class="p-8 text-center">
+        <p class="text-sm text-[#6B7280]">Window content area</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 4 — BUTTONS -->
+<!-- ================================================================ -->
+<section id="buttons" class="ds-section">
+  <div class="container mx-auto px-6">
+    <h2 class="ds-section-title">4. Buttons</h2>
+    <p class="ds-section-desc">All button variants present in the ConcreteOS interface.</p>
+
+    <div class="space-y-8">
+      <!-- Primary Green CTA -->
+      <div>
+        <p class="ds-label">Primary Green CTA</p>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="#" class="bg-[#166534] text-white text-base font-medium px-8 py-3.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm flex items-center justify-center gap-2">
+            Start Free Trial
+            <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+          </a>
+          <a href="#" class="bg-[#166534] text-white text-base font-medium px-8 py-4 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-md flex items-center justify-center gap-2">
+            Start Your Free Trial
+            <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+          </a>
+        </div>
+      </div>
+
+      <!-- Secondary White CTA -->
+      <div>
+        <p class="ds-label">Secondary White CTA</p>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="#" class="bg-white text-[#0E0E0E] text-base font-medium px-8 py-3.5 rounded-[10px] card-border hover:bg-gray-50 transition-colors shadow-sm flex items-center justify-center gap-2">
+            See Demo
+            <iconify-icon icon="solar:play-circle-linear"></iconify-icon>
+          </a>
+        </div>
+      </div>
+
+      <!-- Dark CTA -->
+      <div>
+        <p class="ds-label">Dark CTA (Navigation)</p>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="#" class="bg-[#0E0E0E] text-white text-sm font-medium px-4 py-2 rounded-[10px] hover:bg-black/80 transition-colors">Contact Sales</a>
+        </div>
+      </div>
+
+      <!-- Outline Button -->
+      <div>
+        <p class="ds-label">Outline Button</p>
+        <div class="flex flex-wrap items-center gap-4">
+          <button class="bg-white border border-black/10 text-sm font-medium text-[#0E0E0E] px-4 py-2 rounded-[8px] flex items-center gap-2 hover:bg-gray-50">
+            <iconify-icon icon="solar:download-linear"></iconify-icon> Export Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Danger Small -->
+      <div>
+        <p class="ds-label">Danger Small Button</p>
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="text-xs bg-[#D64545] text-white px-3 py-1.5 rounded-[6px] font-medium shadow-sm cursor-pointer">Review Variance</span>
+        </div>
+      </div>
+
+      <!-- Pricing Buttons -->
+      <div>
+        <p class="ds-label">Pricing Buttons</p>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="#" class="text-center bg-[#166534] text-white text-sm font-medium px-6 py-3 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm">Start Free Trial</a>
+          <a href="#" class="text-center bg-white border border-black/10 text-[#0E0E0E] text-sm font-medium px-6 py-2.5 rounded-[8px] hover:bg-gray-50 transition-colors shadow-sm">Get Started</a>
+          <a href="#" class="text-center bg-white border border-black/10 text-[#0E0E0E] text-sm font-medium px-6 py-2.5 rounded-[8px] hover:bg-gray-50 transition-colors shadow-sm">Contact Sales</a>
+        </div>
+      </div>
+
+      <!-- Text Link -->
+      <div>
+        <p class="ds-label">Text Link (Navigation)</p>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="#" class="text-sm font-medium text-[#0E0E0E]">Log in</a>
+          <a href="#" class="text-sm font-medium text-[#6B7280] hover:text-[#0E0E0E] transition-colors">Product</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 5 — BADGES & STATUS PILLS -->
+<!-- ================================================================ -->
+<section id="badges" class="ds-section">
+  <div class="container mx-auto px-6">
+    <h2 class="ds-section-title">5. Badges & Status Pills</h2>
+    <p class="ds-section-desc">All status indicator and tag variants used in the application.</p>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-8">
+      <div class="flex flex-wrap items-center gap-4 mb-8">
+        <!-- Success / Matched -->
+        <div class="flex flex-col items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 bg-[#166534]/10 text-[#166534] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+            <div class="w-1.5 h-1.5 rounded-full bg-[#166534]"></div> Matched
+          </span>
+          <span class="text-[10px] text-[#6B7280]">Success</span>
+        </div>
+
+        <!-- Error / Payment Hold -->
+        <div class="flex flex-col items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 bg-[#D64545]/10 text-[#D64545] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+            <div class="w-1.5 h-1.5 rounded-full bg-[#D64545]"></div> Payment Hold
+          </span>
+          <span class="text-[10px] text-[#6B7280]">Error</span>
+        </div>
+
+        <!-- Pending -->
+        <div class="flex flex-col items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 bg-[#4A90E2]/10 text-[#4A90E2] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+            <div class="w-1.5 h-1.5 rounded-full bg-[#4A90E2] animate-pulse"></div> Pending
+          </span>
+          <span class="text-[10px] text-[#6B7280]">Info</span>
+        </div>
+
+        <!-- Neutral Tag -->
+        <div class="flex flex-col items-center gap-2">
+          <span class="text-xs font-medium text-[#6B7280] bg-black/5 px-2 py-1 rounded-[6px]">Order #8920</span>
+          <span class="text-[10px] text-[#6B7280]">Neutral Tag</span>
+        </div>
+
+        <!-- Danger Pill (rounded-full) -->
+        <div class="flex flex-col items-center gap-2">
+          <div class="inline-flex items-center gap-2 bg-[#D64545]/5 border border-[#D64545]/10 text-[#D64545] text-sm font-medium px-4 py-2 rounded-full">
+            <iconify-icon icon="solar:danger-circle-linear" class="text-lg"></iconify-icon>
+            Danger Alert Pill
+          </div>
+          <span class="text-[10px] text-[#6B7280]">Danger Pill</span>
+        </div>
+
+        <!-- Label Pill -->
+        <div class="flex flex-col items-center gap-2">
+          <div class="inline-flex items-center gap-2 text-xs font-medium bg-black/5 text-[#0E0E0E] px-3 py-1.5 rounded-full">
+            <iconify-icon icon="solar:eye-closed-linear" class="text-[#6B7280]"></iconify-icon>
+            The Problem
+          </div>
+          <span class="text-[10px] text-[#6B7280]">Label Pill</span>
+        </div>
+
+        <!-- Info Pill -->
+        <div class="flex flex-col items-center gap-2">
+          <div class="inline-flex items-center gap-2 text-sm font-medium text-[#6B7280] bg-[#F9FAFB] border border-black/5 px-4 py-2 rounded-full">
+            <iconify-icon icon="solar:check-circle-linear" class="text-[#166534] text-lg"></iconify-icon>
+            Operator-friendly UI. No training needed.
+          </div>
+          <span class="text-[10px] text-[#6B7280]">Info Pill</span>
+        </div>
+      </div>
+
+      <!-- Inline Badge (from alert) -->
+      <p class="ds-label">Inline Badge (Alert Context)</p>
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="text-xs bg-white border border-[#D64545]/20 text-[#D64545] px-2 py-1.5 rounded-[6px] font-medium shadow-sm inline-flex items-center gap-1.5 w-fit">
+          <iconify-icon icon="solar:wallet-money-linear"></iconify-icon>
+          Loss: ₹45,000
+        </span>
+
+        <!-- Before/After pills -->
+        <div class="flex items-center gap-2 text-[#6B7280] bg-white border border-black/5 px-4 py-2.5 rounded-[10px] shadow-sm text-sm font-medium">
+          <span class="text-[#D64545] flex items-center gap-1.5"><iconify-icon icon="solar:close-circle-linear"></iconify-icon> Before:</span>
+          Excel + WhatsApp + Calls
+        </div>
+        <div class="flex items-center gap-2 text-[#0E0E0E] bg-white border border-[#166534]/10 px-4 py-2.5 rounded-[10px] shadow-sm text-sm font-medium">
+          <span class="text-[#166534] flex items-center gap-1.5"><iconify-icon icon="solar:check-circle-linear"></iconify-icon> After:</span>
+          Open once → see everything
+        </div>
+      </div>
+
+      <!-- Live Indicator Dot -->
+      <p class="ds-label mt-6">Live Indicator Dot</p>
+      <div class="flex items-center gap-3">
+        <div class="w-2 h-2 rounded-full bg-[#D64545] animate-pulse"></div>
+        <span class="text-sm font-medium text-[#0E0E0E]">Live Anomaly Detection</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 6 — CARDS -->
+<!-- ================================================================ -->
+<section id="cards" class="ds-section">
+  <div class="container mx-auto px-6">
+    <h2 class="ds-section-title">6. Cards</h2>
+    <p class="ds-section-desc">Card patterns and surface containers used across the interface.</p>
+
+    <div class="grid md:grid-cols-3 gap-8 mb-8">
+      <!-- Standard Card -->
+      <div>
+        <p class="ds-label">Standard Card</p>
+        <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+          <div class="w-12 h-12 rounded-full bg-[#E9EEF3] flex items-center justify-center mb-4">
+            <iconify-icon icon="solar:clipboard-list-linear" class="text-[#4A90E2] text-2xl"></iconify-icon>
+          </div>
+          <h3 class="text-lg font-medium text-[#0E0E0E] mb-2">Card Title</h3>
+          <p class="text-sm text-[#6B7280]">Description text for the card content goes here.</p>
+        </div>
+      </div>
+
+      <!-- Hover Lift Card -->
+      <div>
+        <p class="ds-label">Hover Lift Card</p>
+        <div class="bg-white rounded-[14px] card-shadow card-border p-6 flex flex-col items-center text-center group hover:-translate-y-1 transition-transform duration-300 cursor-pointer">
+          <div class="w-12 h-12 rounded-full bg-[#E9EEF3] flex items-center justify-center mb-4 group-hover:bg-[#166534]/10 transition-colors">
+            <iconify-icon icon="solar:truck-linear" class="text-[#4A90E2] text-2xl group-hover:text-[#166534] transition-colors"></iconify-icon>
+          </div>
+          <h3 class="text-lg font-medium text-[#0E0E0E] mb-2">Hover to Lift</h3>
+          <p class="text-sm text-[#6B7280]">This card elevates on hover with icon color transition.</p>
+        </div>
+      </div>
+
+      <!-- Info / Testimonial Card -->
+      <div>
+        <p class="ds-label">Info / Testimonial Card</p>
+        <div class="inline-flex flex-col sm:flex-row items-center gap-4 sm:gap-6 bg-[#F9FAFB] border border-black/5 rounded-[14px] py-4 px-6 text-left">
+          <div class="text-[#166534] bg-[#166534]/10 p-2.5 rounded-full flex-shrink-0">
+            <iconify-icon icon="solar:chat-round-check-linear" class="text-xl"></iconify-icon>
+          </div>
+          <div>
+            <p class="text-base text-[#0E0E0E] font-medium mb-1 tracking-tight">"Found ₹1.8L mismatch in first week."</p>
+            <p class="text-sm text-[#6B7280]">— RMC Owner, Pune</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pricing Cards -->
+    <p class="ds-label">Pricing Cards</p>
+    <div class="grid md:grid-cols-3 gap-8 max-w-5xl items-center mb-8">
+      <!-- Default Pricing -->
+      <div class="bg-[#F9FAFB] rounded-[14px] border border-black/5 p-8 h-fit opacity-80 hover:opacity-100 transition-opacity">
+        <h3 class="text-lg font-medium text-[#0E0E0E] mb-2">Basic</h3>
+        <p class="text-sm text-[#6B7280] mb-6">For single plant tracking.</p>
+        <div class="mb-8">
+          <span class="text-3xl font-medium text-[#0E0E0E]">₹5,000</span>
+          <span class="text-sm text-[#6B7280]">/ month</span>
+        </div>
+        <ul class="space-y-4 mb-8 text-sm text-[#6B7280]">
+          <li class="flex items-center gap-3"><iconify-icon icon="solar:check-circle-linear" class="text-[#0E0E0E]"></iconify-icon> Live Dispatch Logs</li>
+          <li class="flex items-center gap-3"><iconify-icon icon="solar:check-circle-linear" class="text-[#0E0E0E]"></iconify-icon> Basic Reporting</li>
+        </ul>
+        <a href="#" class="block w-full text-center bg-white border border-black/10 text-[#0E0E0E] text-sm font-medium px-4 py-2.5 rounded-[8px] hover:bg-gray-50 transition-colors shadow-sm">Get Started</a>
+      </div>
+
+      <!-- Highlighted Pricing -->
+      <div class="bg-white rounded-[18px] card-shadow border-2 border-[#166534] p-8 relative z-10 transform md:-translate-y-4">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#166534] text-white text-xs font-medium px-3 py-1 rounded-full whitespace-nowrap">
+          Most Recommended
+        </div>
+        <h3 class="text-xl font-medium text-[#0E0E0E] mb-2">Standard</h3>
+        <p class="text-sm text-[#6B7280] mb-6">Full visibility and reconciliation.</p>
+        <div class="mb-8">
+          <span class="text-4xl font-medium text-[#0E0E0E]">₹7,500</span>
+          <span class="text-sm text-[#6B7280]">/ month</span>
+        </div>
+        <ul class="space-y-4 mb-8 text-sm text-[#0E0E0E]">
+          <li class="flex items-center gap-3"><iconify-icon icon="solar:check-circle-linear" class="text-[#166534] text-lg"></iconify-icon> Everything in Basic</li>
+          <li class="flex items-center gap-3"><iconify-icon icon="solar:check-circle-linear" class="text-[#166534] text-lg"></iconify-icon> Automated Reconciliation</li>
+        </ul>
+        <a href="#" class="block w-full text-center bg-[#166534] text-white text-sm font-medium px-4 py-3 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm">Start Free Trial</a>
+      </div>
+
+      <!-- Default Pricing 2 -->
+      <div class="bg-[#F9FAFB] rounded-[14px] border border-black/5 p-8 h-fit opacity-80 hover:opacity-100 transition-opacity">
+        <h3 class="text-lg font-medium text-[#0E0E0E] mb-2">Advanced</h3>
+        <p class="text-sm text-[#6B7280] mb-6">For multi-plant operations.</p>
+        <div class="mb-8">
+          <span class="text-3xl font-medium text-[#0E0E0E]">Custom</span>
+        </div>
+        <ul class="space-y-4 mb-8 text-sm text-[#6B7280]">
+          <li class="flex items-center gap-3"><iconify-icon icon="solar:check-circle-linear" class="text-[#0E0E0E]"></iconify-icon> Multi-Plant Dashboard</li>
+          <li class="flex items-center gap-3"><iconify-icon icon="solar:check-circle-linear" class="text-[#0E0E0E]"></iconify-icon> ERP Integration</li>
+        </ul>
+        <a href="#" class="block w-full text-center bg-white border border-black/10 text-[#0E0E0E] text-sm font-medium px-4 py-2.5 rounded-[8px] hover:bg-gray-50 transition-colors shadow-sm">Contact Sales</a>
+      </div>
+    </div>
+
+    <!-- Outer/Inner Card Pattern -->
+    <p class="ds-label">Outer / Inner Card Pattern</p>
+    <div class="bg-white rounded-[18px] card-shadow card-border p-2 max-w-lg">
+      <div class="bg-[#F7F7F5] rounded-[14px] border border-black/5 overflow-hidden">
+        <div class="px-6 py-4 border-b border-black/5 flex justify-between items-center bg-white">
+          <div class="flex items-center gap-3">
+            <div class="w-2 h-2 rounded-full bg-[#D64545] animate-pulse"></div>
+            <span class="text-sm font-medium text-[#0E0E0E]">Live Anomaly Detection</span>
+          </div>
+          <span class="text-xs font-medium text-[#6B7280] bg-black/5 px-2 py-1 rounded-[6px]">Order #8920</span>
+        </div>
+        <div class="p-6 bg-white">
+          <p class="text-sm text-[#6B7280]">Inner content area with white background.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 7 — ALERTS & FEEDBACK -->
+<!-- ================================================================ -->
+<section id="alerts" class="ds-section">
+  <div class="container mx-auto px-6">
+    <h2 class="ds-section-title">7. Alerts & Feedback</h2>
+    <p class="ds-section-desc">Alert boxes, notifications, and feedback patterns.</p>
+
+    <!-- Error Alert Box -->
+    <p class="ds-label">Error Alert Box</p>
+    <div class="bg-[#D64545]/5 border border-[#D64545]/10 rounded-[10px] p-4 flex items-start gap-4 relative overflow-hidden max-w-2xl mb-8">
+      <div class="absolute top-0 left-0 bottom-0 w-1 bg-[#D64545] animate-[pulse_2s_ease-in-out_infinite]"></div>
+      <div class="bg-[#D64545]/10 p-2 rounded-[8px] text-[#D64545]">
+        <iconify-icon icon="solar:danger-circle-linear" class="text-xl"></iconify-icon>
+      </div>
+      <div class="flex-1">
+        <div class="text-sm font-medium text-[#D64545] mb-0.5">Volume Mismatch Detected</div>
+        <div class="text-sm text-[#0E0E0E]/70 mb-3">10.0 m³ unaccounted for between plant dispatch and site confirmation.</div>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <span class="text-xs bg-white border border-[#D64545]/20 text-[#D64545] px-2 py-1.5 rounded-[6px] font-medium shadow-sm inline-flex items-center gap-1.5 w-fit">
+            <iconify-icon icon="solar:wallet-money-linear"></iconify-icon>
+            Loss: ₹45,000
+          </span>
+          <span class="text-xs font-medium text-[#6B7280] italic">This would normally go unnoticed.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Notification Card -->
+    <p class="ds-label">Error Notification Card</p>
+    <div class="bg-white rounded-[10px] card-shadow card-border p-4 w-64 flex items-start gap-3 mb-8">
+      <iconify-icon icon="solar:danger-triangle-linear" class="text-[#D64545] text-xl mt-0.5"></iconify-icon>
+      <div>
+        <p class="text-sm font-medium text-[#0E0E0E]">Reconciliation Failed</p>
+        <p class="text-xs text-[#6B7280] mt-1">Numbers do not match for yesterday's batch.</p>
+      </div>
+    </div>
+
+    <!-- Chat Bubbles -->
+    <p class="ds-label">Chat Bubbles</p>
+    <div class="flex flex-col gap-4 max-w-md mb-8">
+      <!-- Received -->
+      <div class="bg-[#E9EEF3] rounded-[14px] rounded-tr-sm p-3 max-w-[200px] card-shadow border border-black/5 self-end">
+        <p class="text-xs text-[#0E0E0E] mb-1">Site engineer says TM-402 arrived with 6m³ instead of 8m³.</p>
+        <span class="text-[10px] text-[#6B7280]">10:42 AM</span>
+      </div>
+      <!-- Sent -->
+      <div class="bg-white rounded-[14px] rounded-tl-sm p-3 max-w-[220px] card-shadow border border-black/5 self-start">
+        <p class="text-xs text-[#0E0E0E] mb-1">We billed for 8m³. Do I change the invoice now or wait?</p>
+        <span class="text-[10px] text-[#6B7280]">11:05 AM</span>
+      </div>
+    </div>
+
+    <!-- Post-it Note -->
+    <p class="ds-label">Post-it Note</p>
+    <div class="bg-[#FFF9C4] rounded-sm p-4 w-32 h-32 card-shadow transform rotate-3 border border-yellow-200/50 flex items-center justify-center text-center">
+      <p class="text-sm font-medium text-black/80 leading-tight">Check diesel diff on route 4!!!</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 8 — DATA TABLE -->
+<!-- ================================================================ -->
+<section id="tables" class="ds-section">
+  <div class="container mx-auto px-6">
+    <h2 class="ds-section-title">8. Data Table</h2>
+    <p class="ds-section-desc">Reconciliation table with status badges, error highlighting, and hover reveal interaction.</p>
+
+    <div class="max-w-5xl">
+      <!-- Wrapped in window chrome -->
+      <div class="bg-white rounded-[18px] card-shadow card-border overflow-hidden">
+        <div class="bg-[#F9FAFB] border-b border-black/5 px-4 py-3 flex items-center gap-2">
+          <div class="w-3 h-3 rounded-full bg-black/10"></div>
+          <div class="w-3 h-3 rounded-full bg-black/10"></div>
+          <div class="w-3 h-3 rounded-full bg-black/10"></div>
+          <div class="ml-4 text-xs font-medium text-[#6B7280] flex items-center gap-2">
+            <iconify-icon icon="solar:lock-linear"></iconify-icon> app.concreteos.com/reconciliation
+          </div>
+        </div>
+
+        <div class="p-6 md:p-10">
+          <div class="flex justify-between items-end mb-6">
+            <div>
+              <h3 class="text-xl font-medium text-[#0E0E0E] mb-1">Daily Reconciliation</h3>
+              <p class="text-sm text-[#6B7280]">Today, Oct 24 • 14 Active Deliveries</p>
+            </div>
+            <button class="bg-white border border-black/10 text-sm font-medium text-[#0E0E0E] px-4 py-2 rounded-[8px] flex items-center gap-2 hover:bg-gray-50">
+              <iconify-icon icon="solar:download-linear"></iconify-icon> Export Report
+            </button>
+          </div>
+
+          <div class="border border-black/5 rounded-[10px] overflow-hidden">
+            <!-- Table Header -->
+            <div class="grid grid-cols-5 gap-4 bg-[#F9FAFB] p-4 border-b border-black/5 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+              <div>Order ID</div>
+              <div>Client / Site</div>
+              <div class="text-right">Dispatch Vol.</div>
+              <div class="text-right">Receipt Vol.</div>
+              <div class="text-right">Status</div>
+            </div>
+
+            <!-- Row 1 (Matched) -->
+            <div class="grid grid-cols-5 gap-4 p-4 border-b border-black/5 items-center text-sm bg-white">
+              <div class="font-medium text-[#0E0E0E]">#ORD-1041</div>
+              <div class="text-[#6B7280]">Skyline Towers</div>
+              <div class="text-right text-[#0E0E0E]">45.0 m³</div>
+              <div class="text-right text-[#0E0E0E]">45.0 m³</div>
+              <div class="text-right">
+                <span class="inline-flex items-center gap-1.5 bg-[#166534]/10 text-[#166534] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                  <div class="w-1.5 h-1.5 rounded-full bg-[#166534]"></div> Matched
+                </span>
+              </div>
+            </div>
+
+            <!-- Row 2 (Error / Mismatch with hover reveal) -->
+            <div class="grid grid-cols-5 gap-4 p-4 border-b border-[#D64545]/20 items-center text-sm bg-[#D64545]/[0.02] relative group cursor-pointer hover:animate-shake hover:bg-[#D64545]/5 transition-colors">
+              <div class="absolute left-0 top-0 bottom-0 w-1 bg-[#D64545] animate-[pulse_2s_ease-in-out_infinite]"></div>
+              <!-- Default Info -->
+              <div class="font-medium text-[#0E0E0E] group-hover:opacity-0 transition-opacity duration-200">#ORD-1042</div>
+              <div class="text-[#6B7280] group-hover:opacity-0 transition-opacity duration-200">Metro Phase 2</div>
+              <div class="text-right text-[#0E0E0E] group-hover:opacity-0 transition-opacity duration-200">120.0 m³</div>
+              <div class="text-right font-medium text-[#D64545] flex items-center justify-end gap-2 group-hover:opacity-0 transition-opacity duration-200">
+                <iconify-icon icon="solar:danger-triangle-linear"></iconify-icon> 110.0 m³
+              </div>
+              <div class="text-right group-hover:opacity-0 transition-opacity duration-200">
+                <span class="inline-flex items-center gap-1.5 bg-[#D64545]/10 text-[#D64545] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                  <div class="w-1.5 h-1.5 rounded-full bg-[#D64545]"></div> Payment Hold
+                </span>
+              </div>
+              <!-- Reveal Info -->
+              <div class="absolute inset-0 flex items-center justify-between px-6 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                <div class="flex items-center gap-3 text-[#D64545]">
+                  <iconify-icon icon="solar:danger-triangle-linear" class="text-xl"></iconify-icon>
+                  <span class="text-sm font-medium">Difference: 10.0 m³</span>
+                </div>
+                <div class="flex items-center gap-6">
+                  <span class="text-sm font-medium text-[#D64545]">Estimated loss: ₹45,000</span>
+                  <span class="text-xs bg-[#D64545] text-white px-3 py-1.5 rounded-[6px] font-medium shadow-sm">Review Variance</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Row 3 (Pending) -->
+            <div class="grid grid-cols-5 gap-4 p-4 items-center text-sm bg-white">
+              <div class="font-medium text-[#0E0E0E]">#ORD-1043</div>
+              <div class="text-[#6B7280]">Apex Mall</div>
+              <div class="text-right text-[#0E0E0E]">60.0 m³</div>
+              <div class="text-right text-[#6B7280] italic">In Transit</div>
+              <div class="text-right">
+                <span class="inline-flex items-center gap-1.5 bg-[#4A90E2]/10 text-[#4A90E2] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                  <div class="w-1.5 h-1.5 rounded-full bg-[#4A90E2] animate-pulse"></div> Pending
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 9 — LAYOUT PATTERNS -->
+<!-- ================================================================ -->
+<section id="layouts" class="ds-section">
+  <div class="container mx-auto px-6">
+    <h2 class="ds-section-title">9. Layout Patterns</h2>
+    <p class="ds-section-desc">Grid layouts, flow diagrams, and compositional patterns.</p>
+
+    <!-- 3-Step Flow with Animated Line -->
+    <h3 class="ds-subsection-title">9.1 — Flow Cards with Animated Connector</h3>
+    <div class="relative max-w-5xl mx-auto mb-16">
+      <div class="absolute top-1/2 left-0 w-full h-[2px] bg-black/5 -translate-y-1/2 hidden md:block"></div>
+      <svg class="absolute top-1/2 left-0 w-full h-[2px] -translate-y-1/2 hidden md:block" preserveAspectRatio="none">
+        <line x1="0" y1="1" x2="100%" y2="1" stroke="#166534" stroke-width="2" class="animate-dash" opacity="0.3"></line>
+      </svg>
+      <div class="grid md:grid-cols-3 gap-8 relative z-10">
+        <div class="bg-white rounded-[14px] card-shadow card-border p-6 flex flex-col items-center text-center group hover:-translate-y-1 transition-transform duration-300">
+          <div class="w-12 h-12 rounded-full bg-[#E9EEF3] flex items-center justify-center mb-4 group-hover:bg-[#166534]/10 transition-colors">
+            <iconify-icon icon="solar:clipboard-list-linear" class="text-[#4A90E2] text-2xl group-hover:text-[#166534] transition-colors"></iconify-icon>
+          </div>
+          <h3 class="text-lg font-medium text-[#0E0E0E] mb-2">1. Centralized Order</h3>
+          <p class="text-sm text-[#6B7280]">Orders logged instantly with exact mix requirements and dispatch schedules.</p>
+        </div>
+        <div class="bg-white rounded-[14px] card-shadow card-border p-6 flex flex-col items-center text-center group hover:-translate-y-1 transition-transform duration-300">
+          <div class="w-12 h-12 rounded-full bg-[#E9EEF3] flex items-center justify-center mb-4 group-hover:bg-[#166534]/10 transition-colors">
+            <iconify-icon icon="solar:truck-linear" class="text-[#4A90E2] text-2xl group-hover:text-[#166534] transition-colors"></iconify-icon>
+          </div>
+          <h3 class="text-lg font-medium text-[#0E0E0E] mb-2">2. Tracked Delivery</h3>
+          <p class="text-sm text-[#6B7280]">Live transit monitoring. Site confirms receipt digitally, capturing exact volumes.</p>
+        </div>
+        <div class="bg-white rounded-[14px] card-shadow card-border p-6 flex flex-col items-center text-center group hover:-translate-y-1 transition-transform duration-300">
+          <div class="w-12 h-12 rounded-full bg-[#E9EEF3] flex items-center justify-center mb-4 group-hover:bg-[#166534]/10 transition-colors">
+            <iconify-icon icon="solar:bill-check-linear" class="text-[#4A90E2] text-2xl group-hover:text-[#166534] transition-colors"></iconify-icon>
+          </div>
+          <h3 class="text-lg font-medium text-[#0E0E0E] mb-2">3. Verified Payment</h3>
+          <p class="text-sm text-[#6B7280]">Invoices auto-generate based on verified receipts, not just plant dispatch logs.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Timeline / Steps -->
+    <h3 class="ds-subsection-title">9.2 — Timeline Steps</h3>
+    <div class="grid sm:grid-cols-3 gap-8 max-w-4xl mx-auto mb-16">
+      <div class="flex flex-col items-center">
+        <div class="w-10 h-10 rounded-full bg-[#E9EEF3] text-[#166534] font-medium flex items-center justify-center mb-4">1</div>
+        <div class="text-sm font-medium text-[#166534] uppercase tracking-wider mb-2">Day 1</div>
+        <h3 class="text-lg font-medium text-[#0E0E0E]">Start tracking orders</h3>
+      </div>
+      <div class="flex flex-col items-center">
+        <div class="w-10 h-10 rounded-full bg-[#E9EEF3] text-[#166534] font-medium flex items-center justify-center mb-4">2</div>
+        <div class="text-sm font-medium text-[#166534] uppercase tracking-wider mb-2">Day 2</div>
+        <h3 class="text-lg font-medium text-[#0E0E0E]">Deliveries get recorded</h3>
+      </div>
+      <div class="flex flex-col items-center">
+        <div class="w-10 h-10 rounded-full bg-[#D64545]/10 text-[#D64545] font-medium flex items-center justify-center mb-4 animate-pulse">3</div>
+        <div class="text-sm font-medium text-[#D64545] uppercase tracking-wider mb-2">Day 3</div>
+        <h3 class="text-lg font-medium text-[#D64545]">First mismatch shows up</h3>
+      </div>
+    </div>
+
+    <!-- Benefits Grid -->
+    <h3 class="ds-subsection-title">9.3 — Benefits Grid (Icon + Title + Description)</h3>
+    <div class="grid md:grid-cols-3 gap-12 max-w-5xl mb-16">
+      <div class="flex flex-col">
+        <div class="mb-5 inline-flex">
+          <iconify-icon icon="solar:eye-linear" class="text-3xl text-[#0E0E0E]"></iconify-icon>
+        </div>
+        <h3 class="text-xl font-medium text-[#0E0E0E] mb-3">See instantly</h3>
+        <p class="text-base text-[#6B7280] leading-relaxed">Live dashboards replace end-of-week reporting. Know your exact dispatch and receipt numbers in real-time.</p>
+      </div>
+      <div class="flex flex-col">
+        <div class="mb-5 inline-flex">
+          <iconify-icon icon="solar:check-read-linear" class="text-3xl text-[#0E0E0E]"></iconify-icon>
+        </div>
+        <h3 class="text-xl font-medium text-[#0E0E0E] mb-3">Nothing gets missed</h3>
+        <p class="text-base text-[#6B7280] leading-relaxed">Automated alerts for any variance in volume or time.</p>
+      </div>
+      <div class="flex flex-col">
+        <div class="mb-5 inline-flex">
+          <iconify-icon icon="solar:shield-keyhole-linear" class="text-3xl text-[#0E0E0E]"></iconify-icon>
+        </div>
+        <h3 class="text-xl font-medium text-[#0E0E0E] mb-3">No silent edits</h3>
+        <p class="text-base text-[#6B7280] leading-relaxed">Immutable digital records. Once confirmed, numbers cannot be quietly adjusted.</p>
+      </div>
+    </div>
+
+    <!-- Problem List (Icon + Title + Description) -->
+    <h3 class="ds-subsection-title">9.4 — Problem List (Icon Card + Text)</h3>
+    <div class="space-y-6 max-w-lg">
+      <div class="flex gap-4">
+        <div class="mt-1 bg-[#D64545]/10 p-2 rounded-[8px] h-fit">
+          <iconify-icon icon="solar:routing-2-linear" class="text-[#D64545] text-lg"></iconify-icon>
+        </div>
+        <div>
+          <h3 class="text-base font-medium text-[#0E0E0E] mb-1">Driver vs Site Mismatch</h3>
+          <p class="text-sm text-[#6B7280]">What leaves the plant rarely matches what the site signs for.</p>
+        </div>
+      </div>
+      <div class="flex gap-4">
+        <div class="mt-1 bg-[#D64545]/10 p-2 rounded-[8px] h-fit">
+          <iconify-icon icon="solar:wallet-money-linear" class="text-[#D64545] text-lg"></iconify-icon>
+        </div>
+        <div>
+          <h3 class="text-base font-medium text-[#0E0E0E] mb-1">Payment Confusion</h3>
+          <p class="text-sm text-[#6B7280]">Invoices sent based on dispatch, but disputed based on receipt.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 10 — MOTION & INTERACTION -->
+<!-- ================================================================ -->
+<section id="motion" class="ds-section">
+  <div class="container mx-auto px-6">
+    <h2 class="ds-section-title">10. Motion & Interaction</h2>
+    <p class="ds-section-desc">All animation and transition patterns present in the ConcreteOS interface.</p>
+
+    <div class="grid md:grid-cols-3 gap-8">
+      <!-- Pulse Indicator -->
+      <div class="bg-white rounded-[14px] card-border p-6">
+        <p class="ds-label">Pulse Indicator</p>
+        <div class="flex items-center gap-3 mb-2">
+          <div class="w-2 h-2 rounded-full bg-[#D64545] animate-pulse"></div>
+          <span class="text-sm font-medium text-[#0E0E0E]">Live (animate-pulse)</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-1.5 h-1.5 rounded-full bg-[#4A90E2] animate-pulse"></div>
+          <span class="text-sm font-medium text-[#0E0E0E]">Pending (animate-pulse)</span>
+        </div>
+      </div>
+
+      <!-- Alert Bar Pulse -->
+      <div class="bg-white rounded-[14px] card-border p-6">
+        <p class="ds-label">Alert Bar Pulse</p>
+        <div class="relative bg-[#D64545]/5 rounded-[6px] p-4 overflow-hidden">
+          <div class="absolute top-0 left-0 bottom-0 w-1 bg-[#D64545] animate-[pulse_2s_ease-in-out_infinite]"></div>
+          <span class="text-xs text-[#D64545] font-medium ml-2">Custom pulse 2s ease-in-out</span>
+        </div>
+      </div>
+
+      <!-- Animated Dashed Line -->
+      <div class="bg-white rounded-[14px] card-border p-6">
+        <p class="ds-label">Animated Dashed Line</p>
+        <div class="relative h-8 flex items-center">
+          <div class="absolute left-0 w-full h-[2px] bg-black/5"></div>
+          <svg class="absolute left-0 w-full h-[2px]" preserveAspectRatio="none">
+            <line x1="0" y1="1" x2="100%" y2="1" stroke="#166534" stroke-width="2" class="animate-dash" opacity="0.3"></line>
+          </svg>
+        </div>
+        <span class="text-xs text-[#6B7280]">stroke-dasharray: 4 4, 20s linear infinite</span>
+      </div>
+
+      <!-- Shake on Hover -->
+      <div class="bg-white rounded-[14px] card-border p-6">
+        <p class="ds-label">Shake on Hover</p>
+        <div class="bg-[#D64545]/[0.02] border border-[#D64545]/20 rounded-[8px] p-4 cursor-pointer hover:animate-shake hover:bg-[#D64545]/5 transition-colors text-center">
+          <span class="text-sm font-medium text-[#D64545]">Hover me to shake!</span>
+        </div>
+      </div>
+
+      <!-- Hover Lift -->
+      <div class="bg-white rounded-[14px] card-border p-6">
+        <p class="ds-label">Hover Lift</p>
+        <div class="bg-[#F9FAFB] rounded-[10px] p-4 text-center hover:-translate-y-1 transition-transform duration-300 cursor-pointer border border-black/5">
+          <span class="text-sm font-medium text-[#0E0E0E]">Hover to lift (-translate-y-1)</span>
+        </div>
+      </div>
+
+      <!-- Opacity Transition -->
+      <div class="bg-white rounded-[14px] card-border p-6">
+        <p class="ds-label">Opacity Transition</p>
+        <div class="bg-[#F9FAFB] rounded-[10px] p-4 text-center opacity-60 hover:opacity-100 transition-opacity cursor-pointer border border-black/5">
+          <span class="text-sm font-medium text-[#0E0E0E]">opacity-60 → hover:opacity-100</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skeleton Lines -->
+    <h3 class="ds-subsection-title">Skeleton / Loading Placeholders</h3>
+    <div class="max-w-sm bg-white rounded-[14px] card-border p-6">
+      <div class="space-y-2 opacity-60">
+        <div class="h-2 bg-gray-200 rounded w-full"></div>
+        <div class="h-2 bg-gray-200 rounded w-5/6"></div>
+        <div class="h-2 bg-gray-200 rounded w-4/6"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ -->
+<!-- SECTION 11 — ICONS -->
+<!-- ================================================================ -->
+<section id="icons" class="ds-section">
+  <div class="container mx-auto px-6">
+    <h2 class="ds-section-title">11. Icons</h2>
+    <p class="ds-section-desc">All icons from the Solar icon set (Iconify) used in the ConcreteOS interface.</p>
+
+    <!-- Navigation Icons -->
+    <h3 class="ds-subsection-title">Navigation</h3>
+    <div class="grid grid-cols-4 md:grid-cols-8 gap-4 mb-8">
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:arrow-right-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">arrow-right-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:play-circle-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">play-circle-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:download-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">download-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:lock-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">lock-linear</span>
+      </div>
+    </div>
+
+    <!-- Status Icons -->
+    <h3 class="ds-subsection-title">Status</h3>
+    <div class="grid grid-cols-4 md:grid-cols-8 gap-4 mb-8">
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:check-circle-linear" class="text-2xl text-[#166534]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">check-circle-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:close-circle-linear" class="text-2xl text-[#D64545]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">close-circle-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:danger-circle-linear" class="text-2xl text-[#D64545]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">danger-circle-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:danger-triangle-linear" class="text-2xl text-[#D64545]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">danger-triangle-linear</span>
+      </div>
+    </div>
+
+    <!-- Feature Icons -->
+    <h3 class="ds-subsection-title">Features</h3>
+    <div class="grid grid-cols-4 md:grid-cols-8 gap-4 mb-8">
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:eye-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">eye-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:eye-closed-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">eye-closed-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:check-read-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">check-read-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:shield-keyhole-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">shield-keyhole-linear</span>
+      </div>
+    </div>
+
+    <!-- Domain Icons -->
+    <h3 class="ds-subsection-title">Domain / Industry</h3>
+    <div class="grid grid-cols-4 md:grid-cols-8 gap-4">
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:wallet-money-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">wallet-money-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:routing-2-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">routing-2-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:gas-station-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">gas-station-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:clipboard-list-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">clipboard-list-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:truck-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">truck-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:bill-check-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">bill-check-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:document-text-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">document-text-linear</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-border p-4 flex flex-col items-center gap-2 text-center">
+        <iconify-icon icon="solar:chat-round-check-linear" class="text-2xl text-[#0E0E0E]"></iconify-icon>
+        <span class="text-[10px] text-[#6B7280]">chat-round-check-linear</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- Spacer -->
+<div class="py-16 text-center">
+  <p class="text-sm text-[#6B7280]">End of Design System — ConcreteOS</p>
+</div>
+
+</body>
+</html>

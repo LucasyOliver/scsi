@@ -1,0 +1,45 @@
+# ==============================================================================
+# SCSI — Sistema de Gestão para Corretora de Seguros Inteligente
+# Dependencies specification (Python > 3.13, Django > 6.0)
+# ==============================================================================
+
+# Core Django Framework & Settings
+Django>=6.0.0,<7.0.0
+django-environ>=0.12.0
+python-dotenv>=1.0.1
+
+# Database - PostgreSQL
+psycopg[binary]>=3.2.3
+
+# Asynchronous Tasks & Caching (Celery, RabbitMQ, Redis)
+celery>=5.4.0
+kombu>=5.4.2
+redis>=5.2.0
+django-redis>=5.4.0
+
+# Admin Integrations
+dj-celery-panel>=0.6.0
+
+# Document & PDF Generation
+reportlab>=4.2.5
+pypdf>=5.1.0
+
+# AI & LLM Subsystem (OpenAI, LangChain 1+, LangGraph)
+openai>=1.58.0
+langchain>=1.0.0
+langchain-openai>=0.2.0
+langgraph>=0.2.60
+
+# Web Server & Production WSGI/ASGI
+gunicorn>=23.0.0
+
+# Formatting, Sanitization & Media
+markdown>=3.7
+bleach>=6.2.0
+pillow>=11.0.0
+requests>=2.32.3
+
+# Documentation (MkDocs & Mermaid)
+mkdocs>=1.6.1
+mkdocs-material>=9.5.49
+mkdocs-mermaid2-plugin>=1.2.1
