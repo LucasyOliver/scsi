@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Meu Perfil — SCSI{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-8">
+  <div>
+    <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Meu Perfil</h1>
+    <p class="text-sm text-[#6B7280] mt-1">Gerencie seus dados de acesso e visualize suas corretoras vinculadas.</p>
+  </div>
+
+  <!-- User Details Form -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
+    <h2 class="text-base font-medium text-[#0E0E0E] mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
+      <iconify-icon icon="solar:user-linear" class="text-[#166534] text-lg"></iconify-icon>
+      <span>Dados Pessoais</span>
+    </h2>
+
+    <form method="post" class="space-y-4">
+      {% csrf_token %}
+      
+      <div>
+        <label class="block text-xs font-medium text-[#6B7280] uppercase tracking-wider mb-1">E-mail (Login Principal)</label>
+        <input type="text" value="{{ user.email }}" disabled class="w-full px-3.5 py-2.5 bg-black/5 border border-black/10 rounded-[10px] text-sm text-[#6B7280] cursor-not-allowed">
+        <p class="text-[11px] text-[#6B7280] mt-1">O e-mail é a sua identidade global única no SCSI e não pode ser alterado diretamente.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Nome</label>
+          {{ form.first_name }}
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Sobrenome</label>
+          {{ form.last_name }}
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Telefone / WhatsApp</label>
+        {{ form.phone }}
+      </div>
+
+      <div class="flex items-center justify-between pt-4 border-t border-black/5">
+        <a href="{% url 'accounts:password_change' %}" class="text-xs text-[#166534] hover:underline font-medium flex items-center gap-1">
+          <iconify-icon icon="solar:key-linear"></iconify-icon>
+          <span>Alterar Senha de Acesso</span>
+        </a>
+        <button type="submit" class="bg-[#166534] text-white text-xs font-medium px-5 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm">
+          Salvar Alterações
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Linked Brokerages (Tenants) -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
+    <h2 class="text-base font-medium text-[#0E0E0E] mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
+      <iconify-icon icon="solar:buildings-linear" class="text-[#166534] text-lg"></iconify-icon>
+      <span>Suas Corretoras Vinculadas</span>
+    </h2>
+
+    <div class="divide-y divide-black/5">
+      {% for m in user_memberships %}
+      <div class="py-3.5 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-medium text-[#0E0E0E]">{{ m.tenant.name }}</span>
+            {% if m.tenant.id == active_tenant.id %}
+            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#166534] bg-[#166534]/10 px-2 py-0.5 rounded-[4px]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#166534]"></span>
+              Ativa Agora
+            </span>
+            {% endif %}
+          </div>
+          <p class="text-xs text-[#6B7280] mt-0.5">CNPJ: {{ m.tenant.tax_id }} &bull; Papel: {{ m.get_role_display }}</p>
+        </div>
+
+        {% if m.tenant.id != active_tenant.id %}
+        <a href="{% url 'tenants:switch' m.tenant.id %}" class="text-xs font-medium bg-black/5 hover:bg-black/10 text-[#0E0E0E] px-3 py-1.5 rounded-[8px] transition-colors">
+          Alternar para esta
+        </a>
+        {% endif %}
+      </div>
+      {% empty %}
+      <p class="text-xs text-[#6B7280] py-4">Nenhuma corretora ativa vinculada.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

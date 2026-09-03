@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}Entrar no SCSI — Acesso à sua Corretora{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto pt-8 pb-12">
+  <div class="text-center mb-8">
+    <div class="inline-flex items-center justify-center w-12 h-12 rounded-[12px] bg-[#166534] text-white font-bold text-xl shadow-sm mb-4">
+      S
+    </div>
+    <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Acesse sua conta</h1>
+    <p class="text-sm text-[#6B7280] mt-1.5">Insira seu e-mail institucional e senha de acesso.</p>
+  </div>
+
+  <div class="bg-white rounded-[14px] card-shadow card-border p-8">
+    <form method="post" novalidate class="space-y-5">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="p-3.5 rounded-[10px] bg-[#D64545]/10 border border-[#D64545]/20 text-[#D64545] text-xs font-medium space-y-1">
+        {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div>
+        <label for="{{ form.email.id_for_label }}" class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1.5">
+          E-mail
+        </label>
+        {{ form.email }}
+        {% if form.email.errors %}
+        <p class="text-xs text-[#D64545] mt-1">{{ form.email.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="{{ form.password.id_for_label }}" class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider">
+            Senha
+          </label>
+          <a href="{% url 'accounts:password_reset' %}" class="text-xs text-[#166534] hover:underline font-medium">
+            Esqueceu a senha?
+          </a>
+        </div>
+        {{ form.password }}
+        {% if form.password.errors %}
+        <p class="text-xs text-[#D64545] mt-1">{{ form.password.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="w-full bg-[#0E0E0E] text-white text-sm font-medium py-3 rounded-[10px] hover:bg-black/80 transition-colors shadow-sm flex items-center justify-center gap-2">
+        <span>Acessar Plataforma</span>
+        <iconify-icon icon="solar:arrow-right-linear" class="text-base"></iconify-icon>
+      </button>
+    </form>
+  </div>
+
+  <div class="text-center mt-6 text-xs text-[#6B7280]">
+    Sua corretora ainda não possui conta?
+    <a href="{% url 'tenants:onboarding' %}" class="text-[#166534] font-medium hover:underline ml-1">
+      Criar corretora no plano Free
+    </a>
+  </div>
+</div>
+{% endblock %}

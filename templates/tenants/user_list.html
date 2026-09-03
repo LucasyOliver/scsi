@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}Equipe e Usuários — {{ tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header with Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Usuários e Membros</h1>
+      <p class="text-sm text-[#6B7280] mt-1">Gerencie os colaboradores e seus respectivos papéis de acesso nesta corretora.</p>
+    </div>
+
+    {% if tenant_membership.is_admin or user.is_superuser %}
+    <a href="{% url 'tenants:user_invite' %}" class="inline-flex items-center gap-2 bg-[#166534] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm self-start sm:self-auto">
+      <iconify-icon icon="solar:user-plus-linear" class="text-base"></iconify-icon>
+      <span>Vincular / Convidar Membro</span>
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Members Table styled with Design System Section 8 -->
+  <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-[#F9FAFB] border-b border-black/5 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+          <tr>
+            <th class="px-6 py-4">Membro / Usuário</th>
+            <th class="px-6 py-4">Papel no Sistema</th>
+            <th class="px-6 py-4">Status de Acesso</th>
+            <th class="px-6 py-4">Data de Vínculo</th>
+            <th class="px-6 py-4 text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for m in memberships %}
+          <tr class="hover:bg-gray-50/60 transition-colors">
+            <!-- Member identity -->
+            <td class="px-6 py-4">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-[#166534]/10 text-[#166534] font-semibold text-xs flex items-center justify-center border border-[#166534]/20 flex-shrink-0">
+                  {{ m.user.first_name|default:m.user.email|slice:":1"|upper }}
+                </div>
+                <div>
+                  <p class="font-medium text-[#0E0E0E]">
+                    {{ m.user.get_full_name }}
+                    {% if m.user == request.user %}
+                    <span class="text-[10px] bg-black/5 text-[#6B7280] px-1.5 py-0.5 rounded-[4px] ml-1">Você</span>
+                    {% endif %}
+                  </p>
+                  <p class="text-xs text-[#6B7280]">{{ m.user.email }}</p>
+                </div>
+              </div>
+            </td>
+
+            <!-- Role Badge -->
+            <td class="px-6 py-4">
+              {% if m.role == 'OWNER' %}
+              <span class="inline-flex items-center gap-1.5 bg-[#166534]/10 text-[#166534] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-[#166534]"></div> Proprietário
+              </span>
+              {% elif m.role == 'ADMIN' %}
+              <span class="inline-flex items-center gap-1.5 bg-emerald-600/10 text-emerald-700 px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-emerald-600"></div> Administrador
+              </span>
+              {% elif m.role == 'MANAGER' %}
+              <span class="inline-flex items-center gap-1.5 bg-[#4A90E2]/10 text-[#4A90E2] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-[#4A90E2]"></div> Gerente
+              </span>
+              {% elif m.role == 'AGENT' %}
+              <span class="inline-flex items-center gap-1.5 bg-amber-500/10 text-amber-700 px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-amber-500"></div> Agente
+              </span>
+              {% elif m.role == 'PRODUCER' %}
+              <span class="inline-flex items-center gap-1.5 bg-indigo-500/10 text-indigo-700 px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-indigo-500"></div> Produtor
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1.5 bg-black/5 text-[#6B7280] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-gray-400"></div> Operacional
+              </span>
+              {% endif %}
+            </td>
+
+            <!-- Active Status Badge -->
+            <td class="px-6 py-4">
+              {% if m.is_active %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium">
+                <iconify-icon icon="solar:check-circle-bold" class="text-sm"></iconify-icon>
+                <span>Ativo</span>
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#D64545] font-medium">
+                <iconify-icon icon="solar:close-circle-bold" class="text-sm"></iconify-icon>
+                <span>Inativo</span>
+              </span>
+              {% endif %}
+            </td>
+
+            <!-- Affiliation Date -->
+            <td class="px-6 py-4 text-xs text-[#6B7280]">
+              {{ m.created_at|date:"d/m/Y H:i" }}
+            </td>
+
+            <!-- Actions -->
+            <td class="px-6 py-4 text-right">
+              {% if tenant_membership.is_admin or user.is_superuser %}
+              <a href="{% url 'tenants:user_edit' m.pk %}" class="inline-flex items-center gap-1 text-xs text-[#0E0E0E] hover:text-[#166534] font-medium bg-black/5 hover:bg-black/10 px-2.5 py-1 rounded-[6px] transition-colors">
+                <iconify-icon icon="solar:pen-linear"></iconify-icon>
+                <span>Editar Papel</span>
+              </a>
+              {% else %}
+              <span class="text-xs text-[#6B7280]">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="px-6 py-12 text-center text-[#6B7280]">
+              Nenhum membro encontrado nesta corretora.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SCSI — Gestão de Corretoras de Seguros{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com/"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      letter-spacing: -0.01em;
+      background-color: #F7F7F5;
+      color: #0E0E0E;
+    }
+    .card-shadow {
+      box-shadow: 0 10px 30px rgba(0,0,0,0.06);
+    }
+    .card-border {
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-full flex flex-col antialiased selection:bg-[#166534] selection:text-white">
+
+  <!-- Application Topbar Navigation -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-black/5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      
+      <!-- Brand & Active Tenant -->
+      <div class="flex items-center gap-6">
+        <a href="{% url 'tenants:dashboard' %}" class="flex items-center gap-2 text-lg font-semibold tracking-tight text-[#0E0E0E]">
+          <span class="w-8 h-8 rounded-[8px] bg-[#166534] text-white flex items-center justify-center font-bold text-sm shadow-sm">
+            S
+          </span>
+          <span>SCSI<span class="text-[#166534] font-medium ml-0.5">Digital</span></span>
+        </a>
+
+        {% if user.is_authenticated and active_tenant %}
+        <div class="hidden sm:flex items-center gap-2 pl-4 border-l border-black/10">
+          <iconify-icon icon="solar:buildings-2-linear" class="text-base text-[#6B7280]"></iconify-icon>
+          <span class="text-sm font-medium text-[#0E0E0E]">{{ active_tenant.name }}</span>
+          
+          {% if user_memberships|length > 1 %}
+          <!-- Tenant Switcher Dropdown Trigger -->
+          <div class="relative group">
+            <button type="button" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] flex items-center gap-1 bg-black/5 hover:bg-black/10 px-2 py-0.5 rounded-[6px] transition-colors">
+              <span>Trocar</span>
+              <iconify-icon icon="solar:alt-arrow-down-linear" class="text-xs"></iconify-icon>
+            </button>
+            <div class="hidden group-hover:block absolute left-0 top-full mt-1 w-56 bg-white rounded-[10px] card-border card-shadow py-1 z-50">
+              <div class="px-3 py-1.5 text-xs font-medium text-[#6B7280] border-b border-black/5">
+                Suas Corretoras:
+              </div>
+              {% for m in user_memberships %}
+              <a href="{% url 'tenants:switch' m.tenant.id %}" class="flex items-center justify-between px-3 py-2 text-xs text-[#0E0E0E] hover:bg-[#F7F7F5] {% if m.tenant.id == active_tenant.id %}font-semibold bg-emerald-50 text-[#166534]{% endif %}">
+                <span class="truncate">{{ m.tenant.name }}</span>
+                <span class="text-[10px] uppercase text-[#6B7280]">{{ m.get_role_display }}</span>
+              </a>
+              {% endfor %}
+              <div class="border-t border-black/5 mt-1 pt-1">
+                <a href="{% url 'tenants:onboarding' %}" class="flex items-center gap-1.5 px-3 py-2 text-xs text-[#166534] hover:bg-[#F7F7F5] font-medium">
+                  <iconify-icon icon="solar:add-circle-linear"></iconify-icon>
+                  <span>Cadastrar nova corretora</span>
+                </a>
+              </div>
+            </div>
+          </div>
+          {% endif %}
+
+          <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-medium bg-[#166534]/10 text-[#166534]">
+            {{ tenant_membership.get_role_display|default:"Membro" }}
+          </span>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Navigation Links & User Menu -->
+      <div class="flex items-center gap-4">
+        {% if user.is_authenticated %}
+        <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-[#6B7280]">
+          <a href="{% url 'tenants:dashboard' %}" class="hover:text-[#0E0E0E] transition-colors {% if request.resolver_match.url_name == 'dashboard' %}text-[#0E0E0E]{% endif %}">
+            Dashboard
+          </a>
+          {% if tenant_membership.is_admin or user.is_superuser %}
+          <a href="{% url 'tenants:user_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'users' in request.path %}text-[#0E0E0E]{% endif %}">
+            Equipe / Usuários
+          </a>
+          {% endif %}
+        </nav>
+
+        <!-- User Profile Dropdown -->
+        <div class="flex items-center gap-3 pl-4 border-l border-black/10">
+          <a href="{% url 'accounts:profile' %}" class="flex items-center gap-2 text-sm font-medium text-[#0E0E0E] hover:text-[#166534] transition-colors">
+            <div class="w-8 h-8 rounded-full bg-black/5 border border-black/10 flex items-center justify-center text-xs font-semibold text-[#0E0E0E]">
+              {{ user.first_name|default:user.email|slice:":1"|upper }}
+            </div>
+            <span class="hidden lg:inline-block max-w-[120px] truncate">{{ user.get_short_name }}</span>
+          </a>
+          <a href="{% url 'accounts:logout' %}" title="Sair" class="text-[#6B7280] hover:text-[#D64545] p-1.5 rounded-[8px] hover:bg-black/5 transition-colors">
+            <iconify-icon icon="solar:logout-2-linear" class="text-lg"></iconify-icon>
+          </a>
+        </div>
+        {% else %}
+        <div class="flex items-center gap-3">
+          <a href="{% url 'accounts:login' %}" class="text-sm font-medium text-[#0E0E0E] px-3 py-2 rounded-[10px] hover:bg-black/5 transition-colors">
+            Entrar
+          </a>
+          <a href="{% url 'tenants:onboarding' %}" class="text-sm font-medium text-white bg-[#0E0E0E] hover:bg-black/80 px-4 py-2 rounded-[10px] transition-colors shadow-sm">
+            Criar Corretora
+          </a>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Flash Messages Notifications -->
+  {% if messages %}
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 w-full">
+    {% for message in messages %}
+    <div class="flex items-center justify-between p-4 mb-3 rounded-[10px] card-border text-sm font-medium 
+      {% if message.tags == 'error' %}bg-[#D64545]/10 text-[#D64545] border-[#D64545]/20
+      {% elif message.tags == 'success' %}bg-[#166534]/10 text-[#166534] border-[#166534]/20
+      {% else %}bg-[#4A90E2]/10 text-[#4A90E2] border-[#4A90E2]/20{% endif %}">
+      <div class="flex items-center gap-2">
+        {% if message.tags == 'error' %}
+        <iconify-icon icon="solar:danger-triangle-linear" class="text-lg"></iconify-icon>
+        {% elif message.tags == 'success' %}
+        <iconify-icon icon="solar:check-circle-linear" class="text-lg"></iconify-icon>
+        {% else %}
+        <iconify-icon icon="solar:info-circle-linear" class="text-lg"></iconify-icon>
+        {% endif %}
+        <span>{{ message }}</span>
+      </div>
+      <button onclick="this.parentElement.remove()" class="text-current opacity-70 hover:opacity-100">
+        <iconify-icon icon="solar:close-circle-linear" class="text-base"></iconify-icon>
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Main Workspace Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-black/5 bg-white py-6 text-center text-xs text-[#6B7280]">
+    <div class="max-w-7xl mx-auto px-4">
+      <p>SCSI — Sistema de Gestão para Corretora de Seguros Inteligente &copy; 2026. Todos os direitos reservados.</p>
+    </div>
+  </footer>
+
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

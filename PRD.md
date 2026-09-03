@@ -2346,15 +2346,15 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 2 — Tenant, usuários e autenticação
 
-- [ ] Criar `CustomUser`.
-- [ ] Configurar login por email.
-- [ ] Criar `Tenant`.
-- [ ] Criar `TenantMembership`.
-- [ ] Implementar middleware/context.
-- [ ] Implementar tenant-scoped querysets.
-- [ ] Implementar permissions.
-- [ ] Adaptar recuperação de senha.
-- [ ] Criar telas de usuários.
+- [X] Criar `CustomUser`.
+- [X] Configurar login por email.
+- [X] Criar `Tenant`.
+- [X] Criar `TenantMembership`.
+- [X] Implementar middleware/context.
+- [X] Implementar tenant-scoped querysets.
+- [X] Implementar permissions.
+- [X] Adaptar recuperação de senha.
+- [X] Criar telas de usuários.
 
 **Aceite:** usuário de Tenant A não acessa recurso de Tenant B por ID direto.
 

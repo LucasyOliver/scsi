@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard — {{ tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <!-- Welcome Banner with ConcreteOS Accent BG -->
+  <div class="bg-[#E9EEF3] rounded-[14px] card-border p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div>
+      <span class="inline-flex items-center gap-1.5 bg-[#166534]/10 text-[#166534] px-2.5 py-1 rounded-[6px] text-xs font-semibold mb-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#166534]"></span>
+        {{ tenant.get_plan_display }}
+      </span>
+      <h1 class="text-2xl md:text-3xl font-medium tracking-tight text-[#0E0E0E]">
+        {{ tenant.name }}
+      </h1>
+      <p class="text-xs text-[#6B7280] mt-1">
+        CNPJ: {{ tenant.tax_id }} &bull; Você está logado como: <strong class="text-[#0E0E0E]">{{ membership.get_role_display }}</strong>
+      </p>
+    </div>
+
+    {% if membership.is_admin or user.is_superuser %}
+    <div class="flex items-center gap-3">
+      <a href="{% url 'tenants:user_invite' %}" class="bg-[#0E0E0E] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-black/80 transition-colors shadow-sm flex items-center gap-1.5">
+        <iconify-icon icon="solar:user-plus-linear"></iconify-icon>
+        <span>Convidar Usuário</span>
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Metric Overview Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+      <div class="flex items-center justify-between text-xs font-medium text-[#6B7280] uppercase tracking-wider mb-2">
+        <span>Equipe Ativa</span>
+        <iconify-icon icon="solar:users-group-two-rounded-linear" class="text-lg text-[#166534]"></iconify-icon>
+      </div>
+      <div class="text-3xl font-medium text-[#0E0E0E]">{{ total_members }}</div>
+      <p class="text-xs text-[#6B7280] mt-2">Membros vinculados nesta corretora</p>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+      <div class="flex items-center justify-between text-xs font-medium text-[#6B7280] uppercase tracking-wider mb-2">
+        <span>Clientes (Sprint 3)</span>
+        <iconify-icon icon="solar:user-id-linear" class="text-lg text-[#4A90E2]"></iconify-icon>
+      </div>
+      <div class="text-3xl font-medium text-[#0E0E0E]">0</div>
+      <p class="text-xs text-[#6B7280] mt-2">Próxima sprint: Cadastros base</p>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+      <div class="flex items-center justify-between text-xs font-medium text-[#6B7280] uppercase tracking-wider mb-2">
+        <span>Propostas (Sprint 4)</span>
+        <iconify-icon icon="solar:document-text-linear" class="text-lg text-amber-600"></iconify-icon>
+      </div>
+      <div class="text-3xl font-medium text-[#0E0E0E]">0</div>
+      <p class="text-xs text-[#6B7280] mt-2">Cotações e conversões</p>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+      <div class="flex items-center justify-between text-xs font-medium text-[#6B7280] uppercase tracking-wider mb-2">
+        <span>Apólices em Vigor</span>
+        <iconify-icon icon="solar:shield-check-linear" class="text-lg text-[#166534]"></iconify-icon>
+      </div>
+      <div class="text-3xl font-medium text-[#0E0E0E]">0</div>
+      <p class="text-xs text-[#6B7280] mt-2">Contratos emitidos</p>
+    </div>
+  </div>
+
+  <!-- Operational Modules Card -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
+    <h2 class="text-base font-medium text-[#0E0E0E] mb-4 pb-2 border-b border-black/5">
+      Módulos Operacionais da Corretora
+    </h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="p-4 rounded-[10px] border border-black/5 bg-[#F7F7F5] flex items-start gap-3">
+        <div class="w-10 h-10 rounded-[8px] bg-[#166534]/10 text-[#166534] flex items-center justify-center flex-shrink-0">
+          <iconify-icon icon="solar:shield-user-linear" class="text-xl"></iconify-icon>
+        </div>
+        <div>
+          <h3 class="text-sm font-medium text-[#0E0E0E]">Gestão de Usuários e Acessos</h3>
+          <p class="text-xs text-[#6B7280] mt-1">Controle de papéis: Proprietário, Gerente, Administrador, Agente, Produtor e Operacional.</p>
+          {% if membership.is_admin or user.is_superuser %}
+          <a href="{% url 'tenants:user_list' %}" class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium hover:underline mt-2">
+            <span>Acessar Equipe</span>
+            <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+          </a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="p-4 rounded-[10px] border border-black/5 bg-[#F7F7F5] flex items-start gap-3 opacity-60">
+        <div class="w-10 h-10 rounded-[8px] bg-black/5 text-[#0E0E0E] flex items-center justify-center flex-shrink-0">
+          <iconify-icon icon="solar:users-group-rounded-linear" class="text-xl"></iconify-icon>
+        </div>
+        <div>
+          <h3 class="text-sm font-medium text-[#0E0E0E]">Clientes & Seguradoras</h3>
+          <p class="text-xs text-[#6B7280] mt-1">Cadastro unificado de pessoas físicas e jurídicas (Sprint 3).</p>
+          <span class="inline-block text-[10px] font-semibold uppercase text-[#6B7280] mt-2">Em breve</span>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-[10px] border border-black/5 bg-[#F7F7F5] flex items-start gap-3 opacity-60">
+        <div class="w-10 h-10 rounded-[8px] bg-black/5 text-[#0E0E0E] flex items-center justify-center flex-shrink-0">
+          <iconify-icon icon="solar:chat-round-dots-linear" class="text-xl"></iconify-icon>
+        </div>
+        <div>
+          <h3 class="text-sm font-medium text-[#0E0E0E]">Assistente Inteligente (IA)</h3>
+          <p class="text-xs text-[#6B7280] mt-1">Consultas com OpenAI GPT-5.5-mini e LangGraph (Sprints 12-14).</p>
+          <span class="inline-block text-[10px] font-semibold uppercase text-[#6B7280] mt-2">Em breve</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -3,11 +3,23 @@ URL configuration for SCSI (Sistema de Gestão para Corretora de Seguros Intelig
 '''
 
 from django.contrib import admin
+from django.shortcuts import redirect
 from django.urls import include, path
 from core.views import health_check
 
 urlpatterns = [
     # Database-free healthcheck endpoint (PRD Section 30)
     path('health/', health_check, name='health_check'),
+
+    # Administrative Django interface
     path('admin/', admin.site.urls),
+
+    # Authentication and user accounts (Sprint 2)
+    path('accounts/', include('accounts.urls')),
+
+    # Multi-tenant and brokerage management (Sprint 2)
+    path('tenants/', include('tenants.urls')),
+
+    # Root redirect
+    path('', lambda request: redirect('tenants:dashboard'), name='root'),
 ]

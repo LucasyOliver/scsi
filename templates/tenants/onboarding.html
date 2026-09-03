@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}Cadastro de Corretora — Onboarding SCSI{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto pt-4 pb-12">
+  <div class="text-center mb-8">
+    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] text-xs font-semibold bg-[#166534]/10 text-[#166534] mb-3">
+      <span class="w-2 h-2 rounded-full bg-[#166534] animate-pulse"></span>
+      Plano Gratuito Habilitado
+    </span>
+    <h1 class="text-3xl font-medium tracking-tight text-[#0E0E0E]">Cadastre sua Corretora</h1>
+    <p class="text-sm text-[#6B7280] mt-1.5">
+      Comece a gerenciar clientes, propostas e apólices em uma plataforma multi-tenant segura e inteligente.
+    </p>
+  </div>
+
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
+    <form method="post" novalidate class="space-y-6">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="p-3.5 rounded-[10px] bg-[#D64545]/10 border border-[#D64545]/20 text-[#D64545] text-xs font-medium space-y-1">
+        {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Seção 1: Dados da Corretora -->
+      <div>
+        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
+          <iconify-icon icon="solar:buildings-linear" class="text-[#166534] text-base"></iconify-icon>
+          <span>1. Dados da Corretora (Pessoa Jurídica)</span>
+        </h2>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
+              Nome Fantasia da Corretora *
+            </label>
+            {{ form.tenant_name }}
+            {% if form.tenant_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.tenant_name.errors.0 }}</p>{% endif %}
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
+                Razão Social *
+              </label>
+              {{ form.tenant_legal_name }}
+              {% if form.tenant_legal_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.tenant_legal_name.errors.0 }}</p>{% endif %}
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
+                CNPJ (14 dígitos) *
+              </label>
+              {{ form.tenant_tax_id }}
+              {% if form.tenant_tax_id.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.tenant_tax_id.errors.0 }}</p>{% endif %}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
+              Telefone Comercial
+            </label>
+            {{ form.tenant_phone }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Seção 2: Usuário Administrador / Titular -->
+      <div class="pt-4">
+        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
+          <iconify-icon icon="solar:user-bold" class="text-[#166534] text-base"></iconify-icon>
+          <span>2. Titular da Conta (Proprietário)</span>
+        </h2>
+
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Nome *</label>
+              {{ form.user_first_name }}
+              {% if form.user_first_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_first_name.errors.0 }}</p>{% endif %}
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Sobrenome *</label>
+              {{ form.user_last_name }}
+              {% if form.user_last_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_last_name.errors.0 }}</p>{% endif %}
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">E-mail Profissional *</label>
+            {{ form.user_email }}
+            {% if form.user_email.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_email.errors.0 }}</p>{% endif %}
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Senha de Acesso *</label>
+            {{ form.user_password }}
+            {% if form.user_password.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_password.errors.0 }}</p>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-4">
+        <button type="submit" class="w-full bg-[#166534] text-white text-sm font-medium py-3 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm flex items-center justify-center gap-2">
+          <span>Criar Corretora e Iniciar</span>
+          <iconify-icon icon="solar:arrow-right-linear" class="text-base"></iconify-icon>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

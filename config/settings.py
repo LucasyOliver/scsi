@@ -48,7 +48,13 @@ INSTALLED_APPS = [
 
     # Foundation and architecture apps (Sprint 1)
     'base.apps.BaseConfig',
+
+    # Tenant, accounts, and authentication (Sprint 2)
+    'accounts.apps.AccountsConfig',
+    'tenants.apps.TenantsConfig',
 ]
+
+AUTH_USER_MODEL = 'accounts.CustomUser'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -58,9 +64,15 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Tenant resolution middleware (ADR-002, PRD Section 17.3)
+    'tenants.middleware.TenantMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
+
+LOGIN_URL = 'accounts:login'
+LOGIN_REDIRECT_URL = 'tenants:dashboard'
+LOGOUT_REDIRECT_URL = 'accounts:login'
 
 TEMPLATES = [
     {
@@ -72,6 +84,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # Multi-tenant context processor
+                'tenants.context_processors.tenant_context',
             ],
         },
     },
