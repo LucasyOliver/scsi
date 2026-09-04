@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ client.name }} — Detalhes do Cliente{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-5xl mx-auto">
+  <!-- Top Navigation & Action -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'clients:client_list' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+        <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+        <span>Voltar para Clientes</span>
+      </a>
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">{{ client.name }}</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-xs font-medium 
+          {% if client.person_type == 'PJ' %}bg-[#4A90E2]/10 text-[#4A90E2]{% else %}bg-black/5 text-[#0E0E0E]{% endif %}">
+          {{ client.get_person_type_display }}
+        </span>
+        {% if client.is_active %}
+        <span class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium">
+          <iconify-icon icon="solar:check-circle-bold"></iconify-icon>
+          <span>Ativo</span>
+        </span>
+        {% else %}
+        <span class="inline-flex items-center gap-1 text-xs text-[#D64545] font-medium">
+          <iconify-icon icon="solar:close-circle-bold"></iconify-icon>
+          <span>Inativo</span>
+        </span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="{% url 'clients:client_update' client.pk %}" class="inline-flex items-center gap-1.5 bg-[#0E0E0E] hover:bg-black/80 text-white text-xs font-medium px-4 py-2 rounded-[10px] transition-colors shadow-sm">
+        <iconify-icon icon="solar:pen-linear"></iconify-icon>
+        <span>Editar Cadastro</span>
+      </a>
+      {% if tenant_membership.is_manager or user.is_superuser %}
+      <a href="{% url 'clients:client_delete' client.pk %}" class="inline-flex items-center gap-1.5 border border-[#D64545]/30 text-[#D64545] hover:bg-[#D64545]/10 text-xs font-medium px-3 py-2 rounded-[10px] transition-colors">
+        <iconify-icon icon="solar:trash-bin-trash-linear"></iconify-icon>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Client Info Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <!-- Card 1: Identificação & Documentos -->
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-2">
+        <iconify-icon icon="solar:card-2-linear" class="text-[#166534] text-base"></iconify-icon>
+        <span>Identificação</span>
+      </h2>
+      <div class="space-y-3 text-xs">
+        <div>
+          <span class="text-[#6B7280] block">Documento (CPF / CNPJ):</span>
+          <span class="font-mono text-[#0E0E0E] text-sm">{{ client.tax_id|default:"Não informado" }}</span>
+        </div>
+        <div>
+          <span class="text-[#6B7280] block">Data de Nascimento / Fundação:</span>
+          <span class="text-[#0E0E0E] font-medium">{{ client.birth_date|date:"d/m/Y"|default:"Não informado" }}</span>
+        </div>
+        <div>
+          <span class="text-[#6B7280] block">Cadastrado em:</span>
+          <span class="text-[#6B7280]">{{ client.created_at|date:"d/m/Y H:i" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 2: Contatos -->
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-2">
+        <iconify-icon icon="solar:phone-calling-linear" class="text-[#166534] text-base"></iconify-icon>
+        <span>Contatos</span>
+      </h2>
+      <div class="space-y-3 text-xs">
+        <div>
+          <span class="text-[#6B7280] block">E-mail:</span>
+          {% if client.email %}
+          <a href="mailto:{{ client.email }}" class="text-[#166534] hover:underline font-medium">{{ client.email }}</a>
+          {% else %}
+          <span class="text-[#6B7280]">Não informado</span>
+          {% endif %}
+        </div>
+        <div>
+          <span class="text-[#6B7280] block">Telefone / WhatsApp:</span>
+          {% if client.phone %}
+          <span class="text-[#0E0E0E] font-medium">{{ client.phone }}</span>
+          {% else %}
+          <span class="text-[#6B7280]">Não informado</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: Endereço -->
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-2">
+        <iconify-icon icon="solar:map-point-linear" class="text-[#166534] text-base"></iconify-icon>
+        <span>Endereço</span>
+      </h2>
+      <div class="space-y-1.5 text-xs text-[#0E0E0E]">
+        {% if client.address_street or client.address_city %}
+        <p class="font-medium">{{ client.address_street }}{% if client.address_number %}, {{ client.address_number }}{% endif %}</p>
+        {% if client.address_complement %}<p class="text-[#6B7280]">{{ client.address_complement }}</p>{% endif %}
+        {% if client.address_neighborhood %}<p class="text-[#6B7280]">{{ client.address_neighborhood }}</p>{% endif %}
+        <p class="text-[#6B7280]">{{ client.address_city }}{% if client.address_state %} - {{ client.address_state }}{% endif %}</p>
+        {% if client.address_zip_code %}<p class="text-[#6B7280] font-mono">CEP: {{ client.address_zip_code }}</p>{% endif %}
+        {% else %}
+        <p class="text-[#6B7280]">Nenhum endereço informado.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Observações -->
+  {% if client.notes %}
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+    <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-2">Observações</h2>
+    <p class="text-xs text-[#6B7280] whitespace-pre-line">{{ client.notes }}</p>
+  </div>
+  {% endif %}
+
+  <!-- Related Placeholders for Sprint 4 -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+    <div class="flex items-center justify-between pb-3 border-b border-black/5">
+      <h2 class="text-sm font-medium text-[#0E0E0E]">Propostas & Apólices deste Cliente</h2>
+      <span class="text-xs text-[#6B7280]">Sprint 4</span>
+    </div>
+    <p class="text-xs text-[#6B7280] py-4 text-center">
+      As apólices e propostas comerciais vinculadas serão gerenciadas no módulo de Seguros na próxima sprint.
+    </p>
+  </div>
+</div>
+{% endblock %}

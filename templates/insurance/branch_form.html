@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if form.instance.pk %}Editar Ramo — {{ form.instance.name }}{% else %}Novo Ramo de Seguro — {{ active_tenant.name }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto space-y-6">
+  <div>
+    <a href="{% if form.instance.pk %}{% url 'insurance:branch_detail' form.instance.pk %}{% else %}{% url 'insurance:branch_list' %}{% endif %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+      <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+      <span>Voltar</span>
+    </a>
+    <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">
+      {% if form.instance.pk %}Editar Ramo de Seguro{% else %}Cadastrar Ramo de Seguro{% endif %}
+    </h1>
+    <p class="text-sm text-[#6B7280] mt-1">Configure modalidades de seguro para a corretora {{ active_tenant.name }}.</p>
+  </div>
+
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
+    <form method="post" novalidate class="space-y-4">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="p-3.5 rounded-[10px] bg-[#D64545]/10 border border-[#D64545]/20 text-[#D64545] text-xs font-medium space-y-1">
+        {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div>
+        <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Nome do Ramo *</label>
+        {{ form.name }}
+        {% if form.name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.name.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Código SUSEP / Interno</label>
+        {{ form.code }}
+        {% if form.code.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.code.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Descrição</label>
+        {{ form.description }}
+      </div>
+
+      <div class="flex items-center gap-2 pt-2">
+        {{ form.is_active }}
+        <label for="{{ form.is_active.id_for_label }}" class="text-xs font-medium text-[#0E0E0E]">
+          Ramo habilitado para novas cotações e apólices
+        </label>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-6 border-t border-black/5">
+        <a href="{% if form.instance.pk %}{% url 'insurance:branch_detail' form.instance.pk %}{% else %}{% url 'insurance:branch_list' %}{% endif %}" class="px-4 py-2.5 rounded-[10px] text-xs font-medium text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 transition-colors">
+          Cancelar
+        </a>
+        <button type="submit" class="bg-[#166534] text-white text-xs font-medium px-5 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm flex items-center gap-1.5">
+          <iconify-icon icon="solar:check-circle-linear" class="text-base"></iconify-icon>
+          <span>Salvar Ramo</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

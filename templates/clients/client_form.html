@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if form.instance.pk %}Editar Cliente — {{ form.instance.name }}{% else %}Novo Cliente — {{ active_tenant.name }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+  <div>
+    <a href="{% if form.instance.pk %}{% url 'clients:client_detail' form.instance.pk %}{% else %}{% url 'clients:client_list' %}{% endif %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+      <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+      <span>Voltar</span>
+    </a>
+    <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">
+      {% if form.instance.pk %}Editar Cadastro de Cliente{% else %}Cadastrar Novo Cliente{% endif %}
+    </h1>
+    <p class="text-sm text-[#6B7280] mt-1">Preencha as informações do segurado/tomador para a corretora {{ active_tenant.name }}.</p>
+  </div>
+
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
+    <form method="post" novalidate class="space-y-6">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="p-3.5 rounded-[10px] bg-[#D64545]/10 border border-[#D64545]/20 text-[#D64545] text-xs font-medium space-y-1">
+        {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- 1. Identificação -->
+      <div>
+        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
+          <iconify-icon icon="solar:user-bold" class="text-[#166534] text-base"></iconify-icon>
+          <span>1. Dados Cadastrais Básicos</span>
+        </h2>
+
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Nome Completo / Razão Social *</label>
+              {{ form.name }}
+              {% if form.name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.name.errors.0 }}</p>{% endif %}
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Tipo de Pessoa *</label>
+              {{ form.person_type }}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">CPF / CNPJ</label>
+              {{ form.tax_id }}
+              {% if form.tax_id.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.tax_id.errors.0 }}</p>{% endif %}
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Data de Nascimento / Fundação</label>
+              {{ form.birth_date }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Contato -->
+      <div>
+        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
+          <iconify-icon icon="solar:phone-calling-linear" class="text-[#166534] text-base"></iconify-icon>
+          <span>2. Informações de Contato</span>
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">E-mail</label>
+            {{ form.email }}
+            {% if form.email.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.email.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Telefone / WhatsApp</label>
+            {{ form.phone }}
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Endereço -->
+      <div>
+        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
+          <iconify-icon icon="solar:map-point-linear" class="text-[#166534] text-base"></iconify-icon>
+          <span>3. Endereço</span>
+        </h2>
+
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Logradouro (Rua, Av.)</label>
+              {{ form.address_street }}
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Número</label>
+              {{ form.address_number }}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Complemento</label>
+              {{ form.address_complement }}
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Bairro</label>
+              {{ form.address_neighborhood }}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Cidade</label>
+              {{ form.address_city }}
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">UF</label>
+              {{ form.address_state }}
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">CEP</label>
+              {{ form.address_zip_code }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Observações & Status -->
+      <div>
+        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
+          <iconify-icon icon="solar:notes-linear" class="text-[#166534] text-base"></iconify-icon>
+          <span>4. Outros Detalhes</span>
+        </h2>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Observações</label>
+            {{ form.notes }}
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            {{ form.is_active }}
+            <label for="{{ form.is_active.id_for_label }}" class="text-xs font-medium text-[#0E0E0E]">
+              Cliente ativo na base da corretora
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center justify-end gap-3 pt-6 border-t border-black/5">
+        <a href="{% if form.instance.pk %}{% url 'clients:client_detail' form.instance.pk %}{% else %}{% url 'clients:client_list' %}{% endif %}" class="px-4 py-2.5 rounded-[10px] text-xs font-medium text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 transition-colors">
+          Cancelar
+        </a>
+        <button type="submit" class="bg-[#166534] text-white text-xs font-medium px-5 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm flex items-center gap-1.5">
+          <iconify-icon icon="solar:check-circle-linear" class="text-base"></iconify-icon>
+          <span>Salvar Cadastro</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

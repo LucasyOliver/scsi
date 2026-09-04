@@ -2360,13 +2360,13 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 3 — Cadastros base
 
-- [ ] Criar `Client`.
-- [ ] Criar `Insurer`.
-- [ ] Criar `InsuranceBranch`.
-- [ ] Implementar CRUDs.
-- [ ] Implementar índices.
-- [ ] Implementar paginação.
-- [ ] Adicionar seed base.
+- [X] Criar `Client`.
+- [X] Criar `Insurer`.
+- [X] Criar `InsuranceBranch`.
+- [X] Implementar CRUDs.
+- [X] Implementar índices.
+- [X] Implementar paginação.
+- [X] Adicionar seed base.
 
 ### Sprint 4 — Propostas, itens, coberturas e apólices
 

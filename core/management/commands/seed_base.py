@@ -1,0 +1,280 @@
+'''
+Management command to seed base domain data (Tenants, Users, Insurers, Branches, Clients).
+Idempotent and safe to run multiple times.
+Fulfills PRD Section 50 and Sprint 3 checklist.
+'''
+
+from django.core.management.base import BaseCommand
+from django.db import transaction
+from accounts.models import CustomUser
+from clients.models import Client, PersonType
+from insurance.models import InsuranceBranch
+from insurers.models import Insurer
+from tenants.models import Tenant, TenantMembership, TenantMembershipRole, TenantPlan
+
+
+class Command(BaseCommand):
+    help = 'Seeds initial multi-tenant base data: 3 brokerages, users, insurers, branches, and clients'
+
+    @transaction.atomic
+    def handle(self, *args, **options):
+        self.stdout.write(self.style.NOTICE('Iniciando carga de dados base (seed)...'))
+
+        # 1. Superuser
+        admin_user, created = CustomUser.objects.get_or_create(
+            email='admin@scsi.digital',
+            defaults={
+                'first_name': 'Administrador',
+                'last_name': 'Global',
+                'is_staff': True,
+                'is_superuser': True,
+                'is_active': True,
+            }
+        )
+        if created:
+            admin_user.set_password('Password123!')
+            admin_user.save()
+            self.stdout.write(self.style.SUCCESS(f'Superusuário criado: {admin_user.email} (senha: Password123!)'))
+
+        # Standard branches to seed in all tenants
+        standard_branches = [
+            {'name': 'Automóvel', 'code': '0531', 'description': 'Seguro de casco, RCF-V e APP para veículos leves e pesados.'},
+            {'name': 'Vida Individual', 'code': '0929', 'description': 'Morte, invalidez permanente e doenças graves.'},
+            {'name': 'Vida em Grupo', 'code': '0930', 'description': 'Seguro de vida coletivo para colaboradores e sócios.'},
+            {'name': 'Saúde PME', 'code': '0980', 'description': 'Planos de saúde e odontológicos corporativos para pequenas e médias empresas.'},
+            {'name': 'Residencial', 'code': '0114', 'description': 'Incêndio, danos elétricos, roubo e responsabilidade civil familiar.'},
+            {'name': 'Empresarial', 'code': '0118', 'description': 'Proteção patrimonial completa para estabelecimentos comerciais e industriais.'},
+            {'name': 'Condomínio', 'code': '0116', 'description': 'Seguro obrigatório para edifícios verticais e condomínios fechados.'},
+            {'name': 'Responsabilidade Civil Geral', 'code': '0141', 'description': 'Cobertura para danos materiais e corporais involuntários causados a terceiros.'},
+        ]
+
+        # Standard insurers to seed in all tenants
+        standard_insurers = [
+            {'name': 'Porto Seguro', 'legal_name': 'Porto Seguro Companhia de Seguros Gerais', 'code': '05886', 'phone': '0800 727 0800', 'portal_url': 'https://corretor.portoseguro.com.br'},
+            {'name': 'Bradesco Seguros', 'legal_name': 'Bradesco Auto/RE Companhia de Seguros', 'code': '05312', 'phone': '0800 701 2757', 'portal_url': 'https://www.bradescoseguros.com.br/corretor'},
+            {'name': 'SulAmérica', 'legal_name': 'Sul América Companhia de Seguro Saúde', 'code': '06246', 'phone': '0800 778 0380', 'portal_url': 'https://portalcorretor.sulamerica.com.br'},
+            {'name': 'Tokio Marine', 'legal_name': 'Tokio Marine Seguradora S.A.', 'code': '06190', 'phone': '0800 318 6546', 'portal_url': 'https://www.tokiomarine.com.br/portal-do-corretor/'},
+            {'name': 'Allianz', 'legal_name': 'Allianz Seguros S.A.', 'code': '05177', 'phone': '0800 115 215', 'portal_url': 'https://allianzcorretor.com.br'},
+            {'name': 'Mapfre', 'legal_name': 'Mapfre Seguros Gerais S.A.', 'code': '06238', 'phone': '0800 775 4545', 'portal_url': 'https://www.mapfre.com.br/corretores/'},
+            {'name': 'Zurich', 'legal_name': 'Zurich Minas Brasil Seguros S.A.', 'code': '05495', 'phone': '0800 284 4848', 'portal_url': 'https://www.zurich.com.br/pt-br/corretores'},
+        ]
+
+        # 2. Brokerage 1: Seguro Total Corretora (São Paulo)
+        tenant1, _ = Tenant.objects.get_or_create(
+            slug='seguro-total',
+            defaults={
+                'name': 'Seguro Total Corretora',
+                'legal_name': 'Seguro Total Corretagem de Seguros Ltda',
+                'tax_id': '11222333000144',
+                'phone': '(11) 3222-1000',
+                'plan': TenantPlan.FREE,
+                'is_active': True,
+            }
+        )
+
+        owner1, _ = CustomUser.objects.get_or_create(
+            email='titular@segurototal.com.br',
+            defaults={'first_name': 'Carlos', 'last_name': 'Menezes', 'phone': '(11) 98888-1111'}
+        )
+        owner1.set_password('Password123!')
+        owner1.save()
+
+        manager1, _ = CustomUser.objects.get_or_create(
+            email='gerente@segurototal.com.br',
+            defaults={'first_name': 'Mariana', 'last_name': 'Souza', 'phone': '(11) 98888-2222'}
+        )
+        manager1.set_password('Password123!')
+        manager1.save()
+
+        op1, _ = CustomUser.objects.get_or_create(
+            email='operador@segurototal.com.br',
+            defaults={'first_name': 'Fernando', 'last_name': 'Silva', 'phone': '(11) 98888-3333'}
+        )
+        op1.set_password('Password123!')
+        op1.save()
+
+        TenantMembership.objects.get_or_create(tenant=tenant1, user=owner1, defaults={'role': TenantMembershipRole.OWNER, 'is_active': True})
+        TenantMembership.objects.get_or_create(tenant=tenant1, user=manager1, defaults={'role': TenantMembershipRole.MANAGER, 'is_active': True})
+        TenantMembership.objects.get_or_create(tenant=tenant1, user=op1, defaults={'role': TenantMembershipRole.OPERATIONAL, 'is_active': True})
+
+        self._seed_branches(tenant1, standard_branches)
+        self._seed_insurers(tenant1, standard_insurers)
+        self._seed_clients_tenant1(tenant1)
+
+        # 3. Brokerage 2: Aliança & Vida (Rio de Janeiro)
+        tenant2, _ = Tenant.objects.get_or_create(
+            slug='alianca-vida',
+            defaults={
+                'name': 'Aliança & Vida Benefícios',
+                'legal_name': 'Aliança & Vida Corretora de Seguros e Planos de Saúde Ltda',
+                'tax_id': '22333444000155',
+                'phone': '(21) 2555-2000',
+                'plan': TenantPlan.FREE,
+                'is_active': True,
+            }
+        )
+
+        owner2, _ = CustomUser.objects.get_or_create(
+            email='diretoria@aliancavida.com.br',
+            defaults={'first_name': 'Beatriz', 'last_name': 'Albuquerque', 'phone': '(21) 99777-1111'}
+        )
+        owner2.set_password('Password123!')
+        owner2.save()
+
+        agent2, _ = CustomUser.objects.get_or_create(
+            email='comercial@aliancavida.com.br',
+            defaults={'first_name': 'Rodrigo', 'last_name': 'Nogueira', 'phone': '(21) 99777-2222'}
+        )
+        agent2.set_password('Password123!')
+        agent2.save()
+
+        TenantMembership.objects.get_or_create(tenant=tenant2, user=owner2, defaults={'role': TenantMembershipRole.OWNER, 'is_active': True})
+        TenantMembership.objects.get_or_create(tenant=tenant2, user=agent2, defaults={'role': TenantMembershipRole.AGENT, 'is_active': True})
+
+        self._seed_branches(tenant2, standard_branches)
+        self._seed_insurers(tenant2, standard_insurers)
+        self._seed_clients_tenant2(tenant2)
+
+        # 4. Brokerage 3: Horizonte Sul Corretagem (Curitiba)
+        tenant3, _ = Tenant.objects.get_or_create(
+            slug='horizonte-sul',
+            defaults={
+                'name': 'Horizonte Sul Corretagem',
+                'legal_name': 'Horizonte Sul Gestão de Riscos e Seguros Ltda',
+                'tax_id': '33444555000166',
+                'phone': '(41) 3010-3000',
+                'plan': TenantPlan.FREE,
+                'is_active': True,
+            }
+        )
+
+        owner3, _ = CustomUser.objects.get_or_create(
+            email='contato@horizontesul.com.br',
+            defaults={'first_name': 'Eduardo', 'last_name': 'Schultz', 'phone': '(41) 99111-4444'}
+        )
+        owner3.set_password('Password123!')
+        owner3.save()
+
+        TenantMembership.objects.get_or_create(tenant=tenant3, user=owner3, defaults={'role': TenantMembershipRole.OWNER, 'is_active': True})
+
+        self._seed_branches(tenant3, standard_branches)
+        self._seed_insurers(tenant3, standard_insurers)
+        self._seed_clients_tenant3(tenant3)
+
+        self.stdout.write(self.style.SUCCESS(
+            'Carga de dados finalizada com sucesso! '
+            '3 Corretoras criadas, usuários provisionados (senha padrão: Password123!), seguradoras, ramos e clientes isolados.'
+        ))
+
+    def _seed_branches(self, tenant, branches):
+        for data in branches:
+            InsuranceBranch.objects.get_or_create(
+                tenant=tenant,
+                name=data['name'],
+                defaults={'code': data['code'], 'description': data['description'], 'is_active': True}
+            )
+
+    def _seed_insurers(self, tenant, insurers):
+        for data in insurers:
+            Insurer.objects.get_or_create(
+                tenant=tenant,
+                name=data['name'],
+                defaults={
+                    'legal_name': data.get('legal_name', ''),
+                    'code': data.get('code', ''),
+                    'phone': data.get('phone', ''),
+                    'portal_url': data.get('portal_url', ''),
+                    'is_active': True,
+                }
+            )
+
+    def _seed_clients_tenant1(self, tenant):
+        clients = [
+            {
+                'name': 'Roberto Shinyashiki Silveira',
+                'person_type': PersonType.INDIVIDUAL,
+                'tax_id': '23456789012',
+                'email': 'roberto.silveira@uol.com.br',
+                'phone': '(11) 98123-4567',
+                'address_street': 'Rua Oscar Freire',
+                'address_number': '1240',
+                'address_city': 'São Paulo',
+                'address_state': 'SP',
+                'address_zip_code': '01426-001',
+            },
+            {
+                'name': 'Camila Vasconcelos Duarte',
+                'person_type': PersonType.INDIVIDUAL,
+                'tax_id': '34567890123',
+                'email': 'camila.duarte@gmail.com',
+                'phone': '(11) 97234-5678',
+                'address_street': 'Av. Brigadeiro Faria Lima',
+                'address_number': '3477',
+                'address_complement': 'Apto 112',
+                'address_city': 'São Paulo',
+                'address_state': 'SP',
+                'address_zip_code': '04538-133',
+            },
+            {
+                'name': 'TechLog Soluções em Logística Ltda',
+                'person_type': PersonType.COMPANY,
+                'tax_id': '12345678000199',
+                'email': 'financeiro@techlog.com.br',
+                'phone': '(11) 3044-8800',
+                'address_street': 'Av. das Nações Unidas',
+                'address_number': '14171',
+                'address_city': 'São Paulo',
+                'address_state': 'SP',
+                'address_zip_code': '04794-000',
+            }
+        ]
+        for c in clients:
+            Client.objects.get_or_create(tenant=tenant, name=c['name'], defaults=c)
+
+    def _seed_clients_tenant2(self, tenant):
+        clients = [
+            {
+                'name': 'Dra. Juliana Marcondes',
+                'person_type': PersonType.INDIVIDUAL,
+                'tax_id': '45678901234',
+                'email': 'juliana.marcondes@clinica.med.br',
+                'phone': '(21) 98765-4321',
+                'address_street': 'Av. Vieira Souto',
+                'address_number': '450',
+                'address_city': 'Rio de Janeiro',
+                'address_state': 'RJ',
+                'address_zip_code': '22420-006',
+            },
+            {
+                'name': 'Guanabara Gastronomia e Eventos ME',
+                'person_type': PersonType.COMPANY,
+                'tax_id': '98765432000188',
+                'email': 'contato@guanabaragastro.com.br',
+                'phone': '(21) 2233-4455',
+                'address_street': 'Rua Dias Ferreira',
+                'address_number': '210',
+                'address_city': 'Rio de Janeiro',
+                'address_state': 'RJ',
+                'address_zip_code': '22431-050',
+            }
+        ]
+        for c in clients:
+            Client.objects.get_or_create(tenant=tenant, name=c['name'], defaults=c)
+
+    def _seed_clients_tenant3(self, tenant):
+        clients = [
+            {
+                'name': 'Marcio Zimmermann',
+                'person_type': PersonType.INDIVIDUAL,
+                'tax_id': '56789012345',
+                'email': 'marcio.z@terra.com.br',
+                'phone': '(41) 99888-7766',
+                'address_street': 'Rua XV de Novembro',
+                'address_number': '890',
+                'address_city': 'Curitiba',
+                'address_state': 'PR',
+                'address_zip_code': '80020-310',
+            }
+        ]
+        for c in clients:
+            Client.objects.get_or_create(tenant=tenant, name=c['name'], defaults=c)

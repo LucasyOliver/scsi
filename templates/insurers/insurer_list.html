@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Seguradoras Parceiras — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Seguradoras Parceiras</h1>
+      <p class="text-sm text-[#6B7280] mt-1">Companhias seguradoras habilitadas para cotações e emissões nesta corretora.</p>
+    </div>
+
+    {% if tenant_membership.is_admin or user.is_superuser %}
+    <a href="{% url 'insurers:insurer_create' %}" class="inline-flex items-center gap-2 bg-[#166534] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm self-start sm:self-auto">
+      <iconify-icon icon="solar:add-circle-linear" class="text-base"></iconify-icon>
+      <span>Nova Seguradora</span>
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+    <form method="get" class="flex flex-col sm:flex-row items-center gap-3">
+      <div class="relative flex-1 w-full">
+        <iconify-icon icon="solar:magnifer-linear" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280] text-base"></iconify-icon>
+        <input type="text" name="q" value="{{ search_query }}" placeholder="Pesquisar por nome, CNPJ, código SUSEP..."
+          class="w-full pl-10 pr-4 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#166534] focus:bg-white transition-all">
+      </div>
+
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <select name="status" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Status (Todos)</option>
+          <option value="active" {% if selected_status == 'active' %}selected{% endif %}>Ativas</option>
+          <option value="inactive" {% if selected_status == 'inactive' %}selected{% endif %}>Inativas</option>
+        </select>
+
+        <button type="submit" class="px-4 py-2 bg-[#0E0E0E] hover:bg-black/80 text-white rounded-[10px] text-xs font-medium transition-colors">
+          Filtrar
+        </button>
+
+        {% if search_query or selected_status %}
+        <a href="{% url 'insurers:insurer_list' %}" class="px-3 py-2 text-xs text-[#6B7280] hover:text-[#0E0E0E] transition-colors">
+          Limpar
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Insurers Table -->
+  <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-[#F9FAFB] border-b border-black/5 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+          <tr>
+            <th class="px-6 py-4">Nome da Companhia</th>
+            <th class="px-6 py-4">Código SUSEP</th>
+            <th class="px-6 py-4">CNPJ</th>
+            <th class="px-6 py-4">Contato / Central</th>
+            <th class="px-6 py-4">Status</th>
+            <th class="px-6 py-4 text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for insurer in insurers %}
+          <tr class="hover:bg-gray-50/60 transition-colors">
+            <td class="px-6 py-4">
+              <a href="{% url 'insurers:insurer_detail' insurer.pk %}" class="font-medium text-[#0E0E0E] hover:text-[#166534] transition-colors">
+                {{ insurer.name }}
+              </a>
+              {% if insurer.legal_name %}
+              <div class="text-xs text-[#6B7280]">{{ insurer.legal_name }}</div>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4 text-xs font-mono text-[#6B7280]">
+              {{ insurer.code|default:"—" }}
+            </td>
+
+            <td class="px-6 py-4 text-xs font-mono text-[#6B7280]">
+              {{ insurer.tax_id|default:"—" }}
+            </td>
+
+            <td class="px-6 py-4 text-xs text-[#6B7280]">
+              <div>{{ insurer.phone|default:"—" }}</div>
+              {% if insurer.email %}
+              <div class="text-[#0E0E0E]">{{ insurer.email }}</div>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4">
+              {% if insurer.is_active %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium">
+                <iconify-icon icon="solar:check-circle-bold" class="text-sm"></iconify-icon>
+                <span>Habilitada</span>
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#D64545] font-medium">
+                <iconify-icon icon="solar:close-circle-bold" class="text-sm"></iconify-icon>
+                <span>Inativa</span>
+              </span>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4 text-right">
+              <div class="flex items-center justify-end gap-2">
+                <a href="{% url 'insurers:insurer_detail' insurer.pk %}" title="Ver detalhes" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:eye-linear" class="text-sm"></iconify-icon>
+                </a>
+                {% if tenant_membership.is_admin or user.is_superuser %}
+                <a href="{% url 'insurers:insurer_update' insurer.pk %}" title="Editar" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:pen-linear" class="text-sm"></iconify-icon>
+                </a>
+                {% endif %}
+                {% if tenant_membership.is_manager or user.is_superuser %}
+                <a href="{% url 'insurers:insurer_delete' insurer.pk %}" title="Excluir" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-red-50 text-[#D64545] transition-colors">
+                  <iconify-icon icon="solar:trash-bin-trash-linear" class="text-sm"></iconify-icon>
+                </a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="px-6 py-12 text-center text-[#6B7280]">
+              <div class="max-w-xs mx-auto space-y-2">
+                <iconify-icon icon="solar:shield-warning-linear" class="text-3xl text-black/20"></iconify-icon>
+                <p class="text-sm">Nenhuma seguradora cadastrada nesta corretora.</p>
+                {% if tenant_membership.is_admin or user.is_superuser %}
+                <a href="{% url 'insurers:insurer_create' %}" class="inline-block text-xs font-medium text-[#166534] hover:underline">
+                  Cadastrar seguradora parceira &rarr;
+                </a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% include 'includes/pagination.html' %}
+  </div>
+</div>
+{% endblock %}

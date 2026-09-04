@@ -83,11 +83,20 @@
       <div class="flex items-center gap-4">
         {% if user.is_authenticated %}
         <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-[#6B7280]">
-          <a href="{% url 'tenants:dashboard' %}" class="hover:text-[#0E0E0E] transition-colors {% if request.resolver_match.url_name == 'dashboard' %}text-[#0E0E0E]{% endif %}">
+          <a href="{% url 'tenants:dashboard' %}" class="hover:text-[#0E0E0E] transition-colors {% if request.resolver_match.url_name == 'dashboard' %}text-[#0E0E0E] font-semibold{% endif %}">
             Dashboard
           </a>
+          <a href="{% url 'clients:client_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'clients' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
+            Clientes
+          </a>
+          <a href="{% url 'insurers:insurer_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'insurers' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
+            Seguradoras
+          </a>
+          <a href="{% url 'insurance:branch_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'insurance' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
+            Ramos
+          </a>
           {% if tenant_membership.is_admin or user.is_superuser %}
-          <a href="{% url 'tenants:user_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'users' in request.path %}text-[#0E0E0E]{% endif %}">
+          <a href="{% url 'tenants:user_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'users' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
             Equipe / Usuários
           </a>
           {% endif %}

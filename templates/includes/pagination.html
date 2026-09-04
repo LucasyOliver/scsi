@@ -1,0 +1,35 @@
+{% if is_paginated %}
+<div class="px-6 py-4 border-t border-black/5 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6B7280]">
+  <div>
+    Exibindo <strong>{{ page_obj.start_index }}</strong> a <strong>{{ page_obj.end_index }}</strong> de <strong>{{ paginator.count }}</strong> registros
+  </div>
+
+  <div class="flex items-center gap-1">
+    {% if page_obj.has_previous %}
+    <a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}"
+       class="px-2.5 py-1.5 rounded-[6px] border border-black/10 bg-white hover:bg-[#F7F7F5] text-[#0E0E0E] font-medium transition-colors">
+      &larr; Anterior
+    </a>
+    {% else %}
+    <span class="px-2.5 py-1.5 rounded-[6px] border border-black/5 bg-black/5 text-[#6B7280] opacity-50 cursor-not-allowed">
+      &larr; Anterior
+    </span>
+    {% endif %}
+
+    <span class="px-3 py-1.5 font-medium text-[#0E0E0E]">
+      Página {{ page_obj.number }} de {{ paginator.num_pages }}
+    </span>
+
+    {% if page_obj.has_next %}
+    <a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_type %}&type={{ selected_type }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}"
+       class="px-2.5 py-1.5 rounded-[6px] border border-black/10 bg-white hover:bg-[#F7F7F5] text-[#0E0E0E] font-medium transition-colors">
+      Próxima &rarr;
+    </a>
+    {% else %}
+    <span class="px-2.5 py-1.5 rounded-[6px] border border-black/5 bg-black/5 text-[#6B7280] opacity-50 cursor-not-allowed">
+      Próxima &rarr;
+    </span>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
