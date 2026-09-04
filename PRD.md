@@ -2370,14 +2370,14 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 4 — Propostas, itens, coberturas e apólices
 
-- [ ] Criar `Proposal`.
-- [ ] Criar `Policy`.
-- [ ] Criar `CoveredItem`.
-- [ ] Criar `Coverage`.
-- [ ] Implementar status.
-- [ ] Implementar ação **Gerar apólice**.
-- [ ] Implementar idempotência.
-- [ ] Implementar histórico de conversão.
+- [X] Criar `Proposal`.
+- [X] Criar `Policy`.
+- [X] Criar `CoveredItem`.
+- [X] Criar `Coverage`.
+- [X] Implementar status.
+- [X] Implementar ação **Gerar apólice**.
+- [X] Implementar idempotência.
+- [X] Implementar histórico de conversão.
 
 **Aceite:** duas execuções concorrentes não criam apólices duplicadas.
 

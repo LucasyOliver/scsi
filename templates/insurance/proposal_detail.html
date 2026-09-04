@@ -1,0 +1,277 @@
+{% extends 'base.html' %}
+
+{% block title %}Proposta #{{ proposal.number }} — {{ proposal.client.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-5xl mx-auto">
+  <!-- Top Navigation & Action -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'insurance:proposal_list' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+        <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+        <span>Voltar para Propostas</span>
+      </a>
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Proposta #{{ proposal.number }}</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-xs font-medium 
+          {% if proposal.status == 'CONVERTED' %}bg-[#166534]/10 text-[#166534]
+          {% elif proposal.status == 'ACCEPTED' %}bg-emerald-600/10 text-emerald-700
+          {% elif proposal.status == 'QUOTED' %}bg-[#4A90E2]/10 text-[#4A90E2]
+          {% elif proposal.status == 'CANCELLED' or proposal.status == 'REJECTED' %}bg-[#D64545]/10 text-[#D64545]
+          {% else %}bg-black/5 text-[#6B7280]{% endif %}">
+          {{ proposal.get_status_display }}
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- GERAR APÓLICE ACTION BUTTON (RF-10, UC-02) -->
+      {% if proposal.converted_policy %}
+      <a href="{% url 'insurance:policy_detail' proposal.converted_policy.pk %}" class="inline-flex items-center gap-1.5 bg-[#166534] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm">
+        <iconify-icon icon="solar:shield-check-linear" class="text-base"></iconify-icon>
+        <span>Ver Apólice Gerada (#{{ proposal.converted_policy.policy_number }})</span>
+      </a>
+      {% else %}
+      <button type="button" onclick="document.getElementById('convert-modal').classList.remove('hidden')" class="inline-flex items-center gap-1.5 bg-[#166534] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm">
+        <iconify-icon icon="solar:shield-star-linear" class="text-base"></iconify-icon>
+        <span>Gerar Apólice</span>
+      </button>
+      {% endif %}
+
+      {% if proposal.status != 'CONVERTED' %}
+      <a href="{% url 'insurance:proposal_update' proposal.pk %}" class="inline-flex items-center gap-1.5 bg-[#0E0E0E] hover:bg-black/80 text-white text-xs font-medium px-4 py-2.5 rounded-[10px] transition-colors shadow-sm">
+        <iconify-icon icon="solar:pen-linear"></iconify-icon>
+        <span>Editar</span>
+      </a>
+      {% endif %}
+
+      {% if tenant_membership.is_manager or user.is_superuser %}
+      <a href="{% url 'insurance:proposal_delete' proposal.pk %}" class="inline-flex items-center gap-1.5 border border-[#D64545]/30 text-[#D64545] hover:bg-[#D64545]/10 text-xs font-medium px-3 py-2 rounded-[10px] transition-colors">
+        <iconify-icon icon="solar:trash-bin-trash-linear"></iconify-icon>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3 text-xs">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-2">
+        <iconify-icon icon="solar:user-bold" class="text-[#166534] text-base"></iconify-icon>
+        <span>Partes Envolvidas</span>
+      </h2>
+      <div>
+        <span class="text-[#6B7280] block">Cliente / Segurado:</span>
+        <a href="{% url 'clients:client_detail' proposal.client.pk %}" class="text-sm font-semibold text-[#0E0E0E] hover:text-[#166534]">
+          {{ proposal.client.name }}
+        </a>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Seguradora Parceira:</span>
+        <a href="{% url 'insurers:insurer_detail' proposal.insurer.pk %}" class="text-sm font-semibold text-[#0E0E0E] hover:text-[#166534]">
+          {{ proposal.insurer.name }}
+        </a>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Ramo de Seguro:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ proposal.branch.name }}</span>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3 text-xs">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-2">
+        <iconify-icon icon="solar:tag-price-linear" class="text-[#166534] text-base"></iconify-icon>
+        <span>Valores e Condições</span>
+      </h2>
+      <div>
+        <span class="text-[#6B7280] block">Prêmio Total Comercial:</span>
+        <span class="text-xl font-bold font-mono text-[#0E0E0E]">R$ {{ proposal.premium_amount }}</span>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Importância Segurada (IS):</span>
+        <span class="text-sm font-semibold font-mono text-[#0E0E0E]">R$ {{ proposal.insured_amount }}</span>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3 text-xs">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-2">
+        <iconify-icon icon="solar:calendar-linear" class="text-[#166534] text-base"></iconify-icon>
+        <span>Datas e Prazos</span>
+      </h2>
+      <div>
+        <span class="text-[#6B7280] block">Data de Emissão:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ proposal.issued_at|date:"d/m/Y" }}</span>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Validade da Proposta:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ proposal.valid_until|date:"d/m/Y"|default:"Não especificada" }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Covered Items & Coverages Section -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8 space-y-6">
+    <div class="flex items-center justify-between pb-3 border-b border-black/5">
+      <div>
+        <h2 class="text-base font-medium text-[#0E0E0E]">Itens Cobertos & Garantias</h2>
+        <p class="text-xs text-[#6B7280]">Bens segurados vinculados a esta cotação (veículos, imóveis, frotas, vidas).</p>
+      </div>
+
+      {% if proposal.status != 'CONVERTED' %}
+      <a href="{% url 'insurance:proposal_item_create' proposal.pk %}" class="inline-flex items-center gap-1.5 bg-black/5 hover:bg-black/10 text-[#0E0E0E] text-xs font-medium px-3 py-2 rounded-[8px] transition-colors">
+        <iconify-icon icon="solar:add-circle-linear"></iconify-icon>
+        <span>Adicionar Bem Segurado</span>
+      </a>
+      {% endif %}
+    </div>
+
+    <div class="space-y-4">
+      {% for item in covered_items %}
+      <div class="p-4 rounded-[10px] border border-black/10 bg-[#F9FAFB] space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[10px] font-semibold uppercase bg-black/10 text-[#0E0E0E]">
+              {{ item.get_item_type_display }}
+            </span>
+            <span class="text-sm font-semibold text-[#0E0E0E]">{{ item.description }}</span>
+            {% if item.external_reference %}
+            <span class="text-xs font-mono text-[#6B7280] bg-white px-1.5 py-0.5 rounded border border-black/10">
+              Ref: {{ item.external_reference }}
+            </span>
+            {% endif %}
+          </div>
+
+          {% if proposal.status != 'CONVERTED' %}
+          <div class="flex items-center gap-2">
+            <a href="{% url 'insurance:item_coverage_create' item.pk %}" class="text-xs text-[#166534] hover:underline font-medium flex items-center gap-1">
+              <iconify-icon icon="solar:shield-plus-linear"></iconify-icon>
+              <span>Nova Cobertura</span>
+            </a>
+            <a href="{% url 'insurance:item_delete' item.pk %}" class="text-xs text-[#D64545] hover:underline">
+              Remover
+            </a>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Coverages under this item -->
+        <div class="pl-4 border-l-2 border-[#166534]/30 space-y-1 text-xs">
+          {% for cov in item.coverages.all %}
+          <div class="flex items-center justify-between py-1 border-b border-black/5 last:border-0">
+            <div>
+              <span class="font-medium text-[#0E0E0E]">{{ cov.name }}</span>
+              {% if cov.description %}<span class="text-[#6B7280] ml-1">({{ cov.description }})</span>{% endif %}
+            </div>
+            <div class="text-right">
+              <span class="font-mono text-[#0E0E0E]">LMI: R$ {{ cov.limit_amount }}</span>
+              {% if cov.premium_amount > 0 %}
+              <span class="text-[#6B7280] ml-2">Prêmio: R$ {{ cov.premium_amount }}</span>
+              {% endif %}
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-xs text-[#6B7280] italic py-1">Nenhuma cobertura discriminada para este bem.</p>
+          {% endfor %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="text-center py-6 text-[#6B7280]">
+        <p class="text-xs">Nenhum item coberto adicionado a esta proposta ainda.</p>
+        {% if proposal.status != 'CONVERTED' %}
+        <a href="{% url 'insurance:proposal_item_create' proposal.pk %}" class="inline-block text-xs text-[#166534] font-medium hover:underline mt-1">
+          Adicionar primeiro objeto segurável &rarr;
+        </a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Audit & Conversion Logs -->
+  {% if conversion_logs %}
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+    <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-3">Histórico de Conversão (Auditoria)</h2>
+    <div class="divide-y divide-black/5 text-xs">
+      {% for log in conversion_logs %}
+      <div class="py-2.5 flex items-center justify-between">
+        <div>
+          <span class="font-medium text-[#0E0E0E]">Conversão em Apólice</span>
+          <span class="text-[#6B7280] ml-2">por {{ log.performed_by.email|default:"Sistema" }}</span>
+          <div class="text-[11px] text-[#6B7280] mt-0.5">
+            Status: {{ log.status_before }} &rarr; {{ log.status_after }} &bull; Chave: {{ log.idempotency_key }}
+          </div>
+        </div>
+        <span class="text-[#6B7280] font-mono">{{ log.created_at|date:"d/m/Y H:i:s" }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- MODAL: GERAR APÓLICE (RF-10, UC-02) -->
+<div id="convert-modal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white rounded-[14px] card-shadow card-border max-w-md w-full p-6 space-y-5">
+    <div class="flex items-center justify-between pb-3 border-b border-black/5">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-[8px] bg-[#166534]/10 text-[#166534] flex items-center justify-center">
+          <iconify-icon icon="solar:shield-star-linear" class="text-lg"></iconify-icon>
+        </div>
+        <h3 class="text-base font-medium text-[#0E0E0E]">Gerar Apólice de Seguro</h3>
+      </div>
+      <button type="button" onclick="document.getElementById('convert-modal').classList.add('hidden')" class="text-[#6B7280] hover:text-[#0E0E0E]">
+        <iconify-icon icon="solar:close-circle-linear" class="text-xl"></iconify-icon>
+      </button>
+    </div>
+
+    <p class="text-xs text-[#6B7280]">
+      Esta operação converterá a proposta comercial <strong>#{{ proposal.number }}</strong> em um contrato oficial de seguro. 
+      Todos os bens segurados e coberturas serão clonados para a nova apólice.
+    </p>
+
+    <form method="post" action="{% url 'insurance:proposal_convert' proposal.pk %}" class="space-y-4">
+      {% csrf_token %}
+      {{ convert_form.idempotency_key }}
+
+      <div>
+        <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
+          {{ convert_form.policy_number.label }}
+        </label>
+        {{ convert_form.policy_number }}
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
+            {{ convert_form.start_date.label }} *
+          </label>
+          {{ convert_form.start_date }}
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
+            {{ convert_form.end_date.label }} *
+          </label>
+          {{ convert_form.end_date }}
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
+          {{ convert_form.commission_amount.label }}
+        </label>
+        {{ convert_form.commission_amount }}
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-4 border-t border-black/5">
+        <button type="button" onclick="document.getElementById('convert-modal').classList.add('hidden')" class="px-4 py-2 text-xs font-medium text-[#6B7280] hover:text-[#0E0E0E]">
+          Cancelar
+        </button>
+        <button type="submit" class="bg-[#166534] text-white text-xs font-medium px-5 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm flex items-center gap-1.5">
+          <iconify-icon icon="solar:check-circle-linear" class="text-base"></iconify-icon>
+          <span>Confirmar e Gerar Apólice</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

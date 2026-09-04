@@ -4,11 +4,22 @@ Idempotent and safe to run multiple times.
 Fulfills PRD Section 50 and Sprint 3 checklist.
 '''
 
+from decimal import Decimal
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 from accounts.models import CustomUser
 from clients.models import Client, PersonType
-from insurance.models import InsuranceBranch
+from insurance.models import (
+    Coverage,
+    CoveredItem,
+    InsuranceBranch,
+    ItemType,
+    Policy,
+    Proposal,
+    ProposalStatus,
+)
+from insurance.services import ProposalConversionService
 from insurers.models import Insurer
 from tenants.models import Tenant, TenantMembership, TenantMembershipRole, TenantPlan
 
@@ -161,9 +172,12 @@ class Command(BaseCommand):
         self._seed_insurers(tenant3, standard_insurers)
         self._seed_clients_tenant3(tenant3)
 
+        # 5. Seed Proposals, Items, Coverages, and Policies (Sprint 4)
+        self._seed_proposals_and_policies(tenant1, tenant2, tenant3, owner1, owner2)
+
         self.stdout.write(self.style.SUCCESS(
             'Carga de dados finalizada com sucesso! '
-            '3 Corretoras criadas, usuários provisionados (senha padrão: Password123!), seguradoras, ramos e clientes isolados.'
+            '3 Corretoras criadas, usuários provisionados, seguradoras, ramos, clientes, propostas, itens, coberturas e apólices.'
         ))
 
     def _seed_branches(self, tenant, branches):
@@ -278,3 +292,160 @@ class Command(BaseCommand):
         ]
         for c in clients:
             Client.objects.get_or_create(tenant=tenant, name=c['name'], defaults=c)
+
+    def _seed_proposals_and_policies(self, tenant1, tenant2, tenant3, owner1, owner2):
+        today = timezone.now().date()
+
+        # Tenant 1: Proposta 1 (Automóvel) -> Convertida em Apólice
+        client_roberto = Client.objects.filter(tenant=tenant1, name__icontains='Roberto').first()
+        insurer_porto = Insurer.objects.filter(tenant=tenant1, name__icontains='Porto').first()
+        branch_auto = InsuranceBranch.objects.filter(tenant=tenant1, name='Automóvel').first()
+
+        if client_roberto and insurer_porto and branch_auto:
+            prop1, created1 = Proposal.objects.get_or_create(
+                tenant=tenant1,
+                number='PROP-2026-001',
+                defaults={
+                    'client': client_roberto,
+                    'insurer': insurer_porto,
+                    'branch': branch_auto,
+                    'status': ProposalStatus.ACCEPTED,
+                    'issued_at': today,
+                    'valid_until': today + timezone.timedelta(days=15),
+                    'premium_amount': Decimal('3850.00'),
+                    'insured_amount': Decimal('170000.00'),
+                    'notes': 'Seguro Novo Automóvel. Desconto de 10% aplicado.',
+                }
+            )
+            if created1 or not prop1.covered_items.exists():
+                item1, _ = CoveredItem.objects.get_or_create(
+                    tenant=tenant1,
+                    proposal=prop1,
+                    description='Honda HR-V Touring 1.5 Turbo 2023',
+                    item_type=ItemType.VEHICLE,
+                    defaults={'external_reference': 'BRA2E19'}
+                )
+                Coverage.objects.get_or_create(
+                    tenant=tenant1,
+                    covered_item=item1,
+                    name='Compreensiva (Colisão, Incêndio, Roubo) 100% FIPE',
+                    defaults={'limit_amount': Decimal('170000.00'), 'deductible_amount': Decimal('4500.00'), 'premium_amount': Decimal('2800.00')}
+                )
+                Coverage.objects.get_or_create(
+                    tenant=tenant1,
+                    covered_item=item1,
+                    name='RCF-V Danos Materiais e Corporais a Terceiros',
+                    defaults={'limit_amount': Decimal('200000.00'), 'deductible_amount': Decimal('0.00'), 'premium_amount': Decimal('750.00')}
+                )
+                Coverage.objects.get_or_create(
+                    tenant=tenant1,
+                    covered_item=item1,
+                    name='Assistência 24h Completa com Guincho Ilimitado',
+                    defaults={'limit_amount': Decimal('5000.00'), 'deductible_amount': Decimal('0.00'), 'premium_amount': Decimal('300.00')}
+                )
+
+            # Convert to Policy via Service (Idempotent!)
+            if not prop1.converted_policy:
+                ProposalConversionService.convert_proposal_to_policy(
+                    proposal_id=prop1.pk,
+                    tenant=tenant1,
+                    user=owner1,
+                    policy_number='APO-2026-001',
+                    start_date=today,
+                    end_date=today + timezone.timedelta(days=365),
+                    idempotency_key='seed-prop1-conversion'
+                )
+
+        # Tenant 1: Proposta 2 (Residencial) -> Pronta para teste manual de conversão (ACCEPTED)
+        client_camila = Client.objects.filter(tenant=tenant1, name__icontains='Camila').first()
+        insurer_allianz = Insurer.objects.filter(tenant=tenant1, name__icontains='Allianz').first()
+        branch_res = InsuranceBranch.objects.filter(tenant=tenant1, name='Residencial').first()
+
+        if client_camila and insurer_allianz and branch_res:
+            prop2, created2 = Proposal.objects.get_or_create(
+                tenant=tenant1,
+                number='PROP-2026-002',
+                defaults={
+                    'client': client_camila,
+                    'insurer': insurer_allianz,
+                    'branch': branch_res,
+                    'status': ProposalStatus.ACCEPTED,
+                    'issued_at': today,
+                    'valid_until': today + timezone.timedelta(days=30),
+                    'premium_amount': Decimal('1420.00'),
+                    'insured_amount': Decimal('850000.00'),
+                    'notes': 'Apartamento residencial de alto padrão em Pinheiros.',
+                }
+            )
+            if created2 or not prop2.covered_items.exists():
+                item2, _ = CoveredItem.objects.get_or_create(
+                    tenant=tenant1,
+                    proposal=prop2,
+                    description='Apartamento Residencial - Av. Faria Lima, 3477',
+                    item_type=ItemType.PROPERTY,
+                    defaults={'external_reference': 'Matrícula 102.455'}
+                )
+                Coverage.objects.get_or_create(
+                    tenant=tenant1,
+                    covered_item=item2,
+                    name='Incêndio, Queda de Raio e Explosão',
+                    defaults={'limit_amount': Decimal('800000.00'), 'deductible_amount': Decimal('0.00'), 'premium_amount': Decimal('900.00')}
+                )
+                Coverage.objects.get_or_create(
+                    tenant=tenant1,
+                    covered_item=item2,
+                    name='Danos Elétricos',
+                    defaults={'limit_amount': Decimal('50000.00'), 'deductible_amount': Decimal('500.00'), 'premium_amount': Decimal('520.00')}
+                )
+
+        # Tenant 2: Proposta 3 (Saúde PME) -> Convertida
+        client_pj = Client.objects.filter(tenant=tenant2, name__icontains='Guanabara').first()
+        insurer_sulamerica = Insurer.objects.filter(tenant=tenant2, name__icontains='SulAmérica').first()
+        branch_saude = InsuranceBranch.objects.filter(tenant=tenant2, name='Saúde PME').first()
+
+        if client_pj and insurer_sulamerica and branch_saude:
+            prop3, created3 = Proposal.objects.get_or_create(
+                tenant=tenant2,
+                number='PROP-RJ-2026-010',
+                defaults={
+                    'client': client_pj,
+                    'insurer': insurer_sulamerica,
+                    'branch': branch_saude,
+                    'status': ProposalStatus.ACCEPTED,
+                    'issued_at': today,
+                    'valid_until': today + timezone.timedelta(days=20),
+                    'premium_amount': Decimal('8900.00'),
+                    'insured_amount': Decimal('500000.00'),
+                    'notes': 'Plano de Saúde Coparticipativo 12 vidas.',
+                }
+            )
+            if not prop3.converted_policy:
+                ProposalConversionService.convert_proposal_to_policy(
+                    proposal_id=prop3.pk,
+                    tenant=tenant2,
+                    user=owner2,
+                    policy_number='APO-RJ-2026-010',
+                    idempotency_key='seed-prop3-conversion'
+                )
+
+        # Tenant 3: Proposta 4 (Automóvel Rascunho)
+        client_marcio = Client.objects.filter(tenant=tenant3, name__icontains='Marcio').first()
+        insurer_zurich = Insurer.objects.filter(tenant=tenant3, name__icontains='Zurich').first()
+        branch_auto3 = InsuranceBranch.objects.filter(tenant=tenant3, name='Automóvel').first()
+
+        if client_marcio and insurer_zurich and branch_auto3:
+            Proposal.objects.get_or_create(
+                tenant=tenant3,
+                number='PROP-PR-2026-001',
+                defaults={
+                    'client': client_marcio,
+                    'insurer': insurer_zurich,
+                    'branch': branch_auto3,
+                    'status': ProposalStatus.DRAFT,
+                    'issued_at': today,
+                    'valid_until': today + timezone.timedelta(days=10),
+                    'premium_amount': Decimal('4200.00'),
+                    'insured_amount': Decimal('190000.00'),
+                    'notes': 'Cotação preliminar para renovação.',
+                }
+            )

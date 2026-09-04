@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if form.instance.pk %}Editar Proposta #{{ form.instance.number }}{% else %}Nova Proposta Comercial — {{ active_tenant.name }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+  <div>
+    <a href="{% if form.instance.pk %}{% url 'insurance:proposal_detail' form.instance.pk %}{% else %}{% url 'insurance:proposal_list' %}{% endif %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+      <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+      <span>Voltar</span>
+    </a>
+    <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">
+      {% if form.instance.pk %}Editar Proposta #{{ form.instance.number }}{% else %}Cadastrar Proposta Comercial{% endif %}
+    </h1>
+    <p class="text-sm text-[#6B7280] mt-1">Cotação de seguro para a corretora {{ active_tenant.name }}.</p>
+  </div>
+
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
+    <form method="post" novalidate class="space-y-6">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="p-3.5 rounded-[10px] bg-[#D64545]/10 border border-[#D64545]/20 text-[#D64545] text-xs font-medium space-y-1">
+        {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Identificação da Proposta -->
+      <div class="space-y-4">
+        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-2">
+          <iconify-icon icon="solar:document-text-linear" class="text-[#166534] text-base"></iconify-icon>
+          <span>1. Dados da Cotação</span>
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Número da Proposta *</label>
+            {{ form.number }}
+            {% if form.number.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.number.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Status da Proposta *</label>
+            {{ form.status }}
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Cliente / Segurado *</label>
+          {{ form.client }}
+          {% if form.client.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.client.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Seguradora Parceira *</label>
+            {{ form.insurer }}
+            {% if form.insurer.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.insurer.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Ramo de Seguro *</label>
+            {{ form.branch }}
+            {% if form.branch.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.branch.errors.0 }}</p>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Valores e Prazos -->
+      <div class="space-y-4">
+        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-2">
+          <iconify-icon icon="solar:tag-price-linear" class="text-[#166534] text-base"></iconify-icon>
+          <span>2. Valores e Prazos</span>
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Prêmio Total (R$) *</label>
+            {{ form.premium_amount }}
+            {% if form.premium_amount.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.premium_amount.errors.0 }}</p>{% endif %}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Importância Segurada (IS) (R$)</label>
+            {{ form.insured_amount }}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Data de Emissão *</label>
+            {{ form.issued_at }}
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Validade da Proposta</label>
+            {{ form.valid_until }}
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Observações Comerciais</label>
+          {{ form.notes }}
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center justify-end gap-3 pt-6 border-t border-black/5">
+        <a href="{% if form.instance.pk %}{% url 'insurance:proposal_detail' form.instance.pk %}{% else %}{% url 'insurance:proposal_list' %}{% endif %}" class="px-4 py-2.5 rounded-[10px] text-xs font-medium text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 transition-colors">
+          Cancelar
+        </a>
+        <button type="submit" class="bg-[#166534] text-white text-xs font-medium px-5 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm flex items-center gap-1.5">
+          <iconify-icon icon="solar:check-circle-linear" class="text-base"></iconify-icon>
+          <span>Salvar Proposta</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

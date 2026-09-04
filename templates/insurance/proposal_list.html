@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block title %}Propostas Comerciais — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Propostas Comerciais</h1>
+      <p class="text-sm text-[#6B7280] mt-1">Gerencie cotações, orçamentos e conversões de apólices nesta corretora.</p>
+    </div>
+
+    <a href="{% url 'insurance:proposal_create' %}" class="inline-flex items-center gap-2 bg-[#166534] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm self-start sm:self-auto">
+      <iconify-icon icon="solar:document-add-linear" class="text-base"></iconify-icon>
+      <span>Nova Proposta</span>
+    </a>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+    <form method="get" class="flex flex-col sm:flex-row items-center gap-3">
+      <div class="relative flex-1 w-full">
+        <iconify-icon icon="solar:magnifer-linear" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280] text-base"></iconify-icon>
+        <input type="text" name="q" value="{{ search_query }}" placeholder="Pesquisar por número, cliente, seguradora, ramo..."
+          class="w-full pl-10 pr-4 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#166534] focus:bg-white transition-all">
+      </div>
+
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <select name="status" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Status (Todos)</option>
+          {% for val, label in statuses %}
+          <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <button type="submit" class="px-4 py-2 bg-[#0E0E0E] hover:bg-black/80 text-white rounded-[10px] text-xs font-medium transition-colors">
+          Filtrar
+        </button>
+
+        {% if search_query or selected_status %}
+        <a href="{% url 'insurance:proposal_list' %}" class="px-3 py-2 text-xs text-[#6B7280] hover:text-[#0E0E0E] transition-colors">
+          Limpar
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Proposals Table -->
+  <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-[#F9FAFB] border-b border-black/5 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+          <tr>
+            <th class="px-6 py-4">Nº Proposta</th>
+            <th class="px-6 py-4">Cliente</th>
+            <th class="px-6 py-4">Seguradora / Ramo</th>
+            <th class="px-6 py-4">Prêmio Total</th>
+            <th class="px-6 py-4">Status</th>
+            <th class="px-6 py-4">Emissão</th>
+            <th class="px-6 py-4 text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for proposal in proposals %}
+          <tr class="hover:bg-gray-50/60 transition-colors">
+            <td class="px-6 py-4">
+              <a href="{% url 'insurance:proposal_detail' proposal.pk %}" class="font-medium font-mono text-[#0E0E0E] hover:text-[#166534] transition-colors">
+                #{{ proposal.number }}
+              </a>
+              {% if proposal.converted_policy %}
+              <div class="text-[11px] text-[#166534] flex items-center gap-1 mt-0.5">
+                <iconify-icon icon="solar:shield-check-linear"></iconify-icon>
+                <span>Apólice #{{ proposal.converted_policy.policy_number }}</span>
+              </div>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4">
+              <a href="{% url 'clients:client_detail' proposal.client.pk %}" class="text-[#0E0E0E] hover:text-[#166534] font-medium">
+                {{ proposal.client.name }}
+              </a>
+              <div class="text-xs text-[#6B7280]">{{ proposal.client.tax_id|default:"" }}</div>
+            </td>
+
+            <td class="px-6 py-4 text-xs">
+              <div class="font-medium text-[#0E0E0E]">{{ proposal.insurer.name }}</div>
+              <div class="text-[#6B7280]">{{ proposal.branch.name }}</div>
+            </td>
+
+            <td class="px-6 py-4 font-mono text-sm text-[#0E0E0E] font-medium">
+              R$ {{ proposal.premium_amount }}
+            </td>
+
+            <td class="px-6 py-4">
+              {% if proposal.status == 'CONVERTED' %}
+              <span class="inline-flex items-center gap-1.5 bg-[#166534]/10 text-[#166534] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-[#166534]"></div> Convertida
+              </span>
+              {% elif proposal.status == 'ACCEPTED' %}
+              <span class="inline-flex items-center gap-1.5 bg-emerald-600/10 text-emerald-700 px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-emerald-600"></div> Aprovada
+              </span>
+              {% elif proposal.status == 'QUOTED' %}
+              <span class="inline-flex items-center gap-1.5 bg-[#4A90E2]/10 text-[#4A90E2] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-[#4A90E2]"></div> Cotada
+              </span>
+              {% elif proposal.status == 'SUBMITTED' %}
+              <span class="inline-flex items-center gap-1.5 bg-amber-500/10 text-amber-700 px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-amber-500"></div> Enviada
+              </span>
+              {% elif proposal.status == 'CANCELLED' or proposal.status == 'REJECTED' %}
+              <span class="inline-flex items-center gap-1.5 bg-[#D64545]/10 text-[#D64545] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-[#D64545]"></div> {{ proposal.get_status_display }}
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1.5 bg-black/5 text-[#6B7280] px-2.5 py-1 rounded-[6px] text-xs font-medium">
+                <div class="w-1.5 h-1.5 rounded-full bg-gray-400"></div> Rascunho
+              </span>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4 text-xs text-[#6B7280]">
+              {{ proposal.issued_at|date:"d/m/Y" }}
+            </td>
+
+            <td class="px-6 py-4 text-right">
+              <div class="flex items-center justify-end gap-2">
+                <a href="{% url 'insurance:proposal_detail' proposal.pk %}" title="Ver detalhes" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:eye-linear" class="text-sm"></iconify-icon>
+                </a>
+                {% if proposal.status != 'CONVERTED' %}
+                <a href="{% url 'insurance:proposal_update' proposal.pk %}" title="Editar" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:pen-linear" class="text-sm"></iconify-icon>
+                </a>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="px-6 py-12 text-center text-[#6B7280]">
+              <div class="max-w-xs mx-auto space-y-2">
+                <iconify-icon icon="solar:document-medicine-linear" class="text-3xl text-black/20"></iconify-icon>
+                <p class="text-sm">Nenhuma proposta cadastrada nesta corretora.</p>
+                <a href="{% url 'insurance:proposal_create' %}" class="inline-block text-xs font-medium text-[#166534] hover:underline">
+                  Cadastrar primeira proposta &rarr;
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% include 'includes/pagination.html' %}
+  </div>
+</div>
+{% endblock %}

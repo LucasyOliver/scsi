@@ -1,11 +1,13 @@
 '''
 Insurance domain models for SCSI.
-Sprint 3 introduces InsuranceBranch (Ramos de Seguro).
-Subsequent sprints will introduce Proposal, Policy, CoveredItem, and Coverage.
-Fulfills RF-06, PRD Section 19.5, and ADR-001/002.
+Implements Proposal, Policy, CoveredItem, Coverage, InsuranceBranch, and Conversion History.
+Fulfills RF-06, RF-07, RF-08, RF-09, RF-10, RF-11, and PRD Sections 19.5 - 19.9.
 '''
 
+from decimal import Decimal
+from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from base.models import TenantModel
 
 
@@ -65,3 +67,420 @@ class InsuranceBranch(TenantModel):
         if self.code:
             return f'{self.name} ({self.code})'
         return self.name
+
+
+class ProposalStatus(models.TextChoices):
+    '''
+    Lifecycle statuses for commercial insurance proposals (PRD Section 19.6).
+    '''
+    DRAFT = 'DRAFT', 'Rascunho'
+    SUBMITTED = 'SUBMITTED', 'Enviada à Seguradora'
+    QUOTED = 'QUOTED', 'Cotada'
+    ACCEPTED = 'ACCEPTED', 'Aprovada / Elegível'
+    CONVERTED = 'CONVERTED', 'Convertida em Apólice'
+    CANCELLED = 'CANCELLED', 'Cancelada'
+    REJECTED = 'REJECTED', 'Recusada'
+
+
+class Proposal(TenantModel):
+    '''
+    Commercial insurance proposal (cotação / proposta comercial).
+    Can be converted into an official Policy (RF-10).
+    Scoped to Tenant.
+    '''
+
+    client = models.ForeignKey(
+        'clients.Client',
+        on_delete=models.PROTECT,
+        related_name='proposals',
+        verbose_name='Cliente / Segurado'
+    )
+    insurer = models.ForeignKey(
+        'insurers.Insurer',
+        on_delete=models.PROTECT,
+        related_name='proposals',
+        verbose_name='Seguradora'
+    )
+    branch = models.ForeignKey(
+        InsuranceBranch,
+        on_delete=models.PROTECT,
+        related_name='proposals',
+        verbose_name='Ramo de Seguro'
+    )
+    number = models.CharField(
+        max_length=50,
+        db_index=True,
+        verbose_name='Número da Proposta'
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=ProposalStatus.choices,
+        default=ProposalStatus.DRAFT,
+        db_index=True,
+        verbose_name='Status da Proposta'
+    )
+    issued_at = models.DateField(
+        default=timezone.now,
+        verbose_name='Data de Emissão'
+    )
+    valid_until = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name='Validade da Proposta'
+    )
+    premium_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name='Prêmio Total (R$)'
+    )
+    insured_amount = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name='Importância Segurada (IS) (R$)'
+    )
+    notes = models.TextField(
+        blank=True,
+        verbose_name='Observações Comerciais'
+    )
+    converted_policy = models.OneToOneField(
+        'insurance.Policy',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='origin_proposal',
+        verbose_name='Apólice Gerada'
+    )
+
+    class Meta(TenantModel.Meta):
+        verbose_name = 'Proposta'
+        verbose_name_plural = 'Propostas'
+        ordering = ['-issued_at', '-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['tenant', 'number'],
+                name='unique_tenant_proposal_number'
+            )
+        ]
+        indexes = [
+            models.Index(fields=['tenant', 'number']),
+            models.Index(fields=['tenant', 'status']),
+            models.Index(fields=['tenant', 'client']),
+            models.Index(fields=['tenant', 'insurer']),
+            models.Index(fields=['tenant', 'branch']),
+            models.Index(fields=['tenant', 'created_at']),
+        ]
+
+    def __str__(self):
+        return f'Proposta #{self.number} — {self.client.name} ({self.get_status_display()})'
+
+    @property
+    def is_eligible_for_conversion(self):
+        '''
+        Check if proposal is eligible for conversion to policy (RF-10, UC-02).
+        Can be converted if ACCEPTED or QUOTED and not yet converted.
+        '''
+        return self.status in [ProposalStatus.ACCEPTED, ProposalStatus.QUOTED] and not self.converted_policy_id
+
+
+class PolicyStatus(models.TextChoices):
+    '''
+    Operational statuses for issued insurance policies (PRD Section 19.7).
+    '''
+    ACTIVE = 'ACTIVE', 'Em Vigor (Ativa)'
+    EXPIRED = 'EXPIRED', 'Expirada / Vencida'
+    CANCELLED = 'CANCELLED', 'Cancelada'
+    RENEWED = 'RENEWED', 'Renovada'
+    SUSPENDED = 'SUSPENDED', 'Suspensa'
+
+
+class Policy(TenantModel):
+    '''
+    Effective insurance policy (contrato de seguro em vigor).
+    Scoped to Tenant.
+    '''
+
+    client = models.ForeignKey(
+        'clients.Client',
+        on_delete=models.PROTECT,
+        related_name='policies',
+        verbose_name='Cliente / Segurado'
+    )
+    insurer = models.ForeignKey(
+        'insurers.Insurer',
+        on_delete=models.PROTECT,
+        related_name='policies',
+        verbose_name='Seguradora'
+    )
+    branch = models.ForeignKey(
+        InsuranceBranch,
+        on_delete=models.PROTECT,
+        related_name='policies',
+        verbose_name='Ramo de Seguro'
+    )
+    source_proposal = models.ForeignKey(
+        Proposal,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='generated_policies',
+        verbose_name='Proposta de Origem'
+    )
+    policy_number = models.CharField(
+        max_length=50,
+        db_index=True,
+        verbose_name='Número da Apólice'
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=PolicyStatus.choices,
+        default=PolicyStatus.ACTIVE,
+        db_index=True,
+        verbose_name='Status da Apólice'
+    )
+    start_date = models.DateField(
+        verbose_name='Início de Vigência'
+    )
+    end_date = models.DateField(
+        verbose_name='Fim de Vigência'
+    )
+    premium_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name='Prêmio Total (R$)'
+    )
+    commission_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name='Comissão da Corretora (R$)'
+    )
+    notes = models.TextField(
+        blank=True,
+        verbose_name='Observações da Apólice'
+    )
+
+    class Meta(TenantModel.Meta):
+        verbose_name = 'Apólice'
+        verbose_name_plural = 'Apólices'
+        ordering = ['-start_date', '-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['tenant', 'policy_number'],
+                name='unique_tenant_policy_number'
+            )
+        ]
+        indexes = [
+            models.Index(fields=['tenant', 'policy_number']),
+            models.Index(fields=['tenant', 'status']),
+            models.Index(fields=['tenant', 'client']),
+            models.Index(fields=['tenant', 'insurer']),
+            models.Index(fields=['tenant', 'branch']),
+            models.Index(fields=['tenant', 'start_date', 'end_date']),
+            models.Index(fields=['tenant', 'created_at']),
+        ]
+
+    def __str__(self):
+        return f'Apólice #{self.policy_number} — {self.client.name} ({self.insurer.name})'
+
+    @property
+    def is_currently_effective(self):
+        today = timezone.now().date()
+        return self.status == PolicyStatus.ACTIVE and self.start_date <= today <= self.end_date
+
+
+class ItemType(models.TextChoices):
+    '''
+    Types of coverable insurable objects (PRD Section 19.8).
+    '''
+    VEHICLE = 'VEHICLE', 'Veículo / Frota'
+    PROPERTY = 'PROPERTY', 'Imóvel / Residência / Edificação'
+    PERSON = 'PERSON', 'Pessoa / Vida / Saúde'
+    CARGO = 'CARGO', 'Carga / Transporte'
+    EQUIPMENT = 'EQUIPMENT', 'Maquinário / Equipamento'
+    OTHER = 'OTHER', 'Outro Bem Segurável'
+
+
+class CoveredItem(TenantModel):
+    '''
+    Insurable object (veículo, imóvel, vida, etc.) covered under a Proposal or Policy.
+    Scoped to Tenant.
+    '''
+
+    proposal = models.ForeignKey(
+        Proposal,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name='covered_items',
+        verbose_name='Proposta Vinculada'
+    )
+    policy = models.ForeignKey(
+        Policy,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name='covered_items',
+        verbose_name='Apólice Vinculada'
+    )
+    item_type = models.CharField(
+        max_length=30,
+        choices=ItemType.choices,
+        default=ItemType.VEHICLE,
+        db_index=True,
+        verbose_name='Tipo de Objeto'
+    )
+    description = models.CharField(
+        max_length=255,
+        verbose_name='Descrição do Objeto Segurado'
+    )
+    external_reference = models.CharField(
+        max_length=100,
+        blank=True,
+        db_index=True,
+        verbose_name='Identificador Externo / Placa / Chassi / Matrícula'
+    )
+    metadata = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name='Metadados Técnicos'
+    )
+
+    class Meta(TenantModel.Meta):
+        verbose_name = 'Item Coberto'
+        verbose_name_plural = 'Itens Cobertos'
+        ordering = ['description']
+        indexes = [
+            models.Index(fields=['tenant', 'proposal']),
+            models.Index(fields=['tenant', 'policy']),
+            models.Index(fields=['tenant', 'item_type']),
+            models.Index(fields=['tenant', 'created_at']),
+        ]
+
+    def __str__(self):
+        ref = f' [{self.external_reference}]' if self.external_reference else ''
+        return f'{self.description}{ref}'
+
+
+class Coverage(TenantModel):
+    '''
+    Coverage line associated with a specific CoveredItem (RF-09, PRD Section 19.9).
+    Scoped to Tenant.
+    '''
+
+    covered_item = models.ForeignKey(
+        CoveredItem,
+        on_delete=models.CASCADE,
+        related_name='coverages',
+        verbose_name='Item Coberto'
+    )
+    name = models.CharField(
+        max_length=150,
+        db_index=True,
+        verbose_name='Nome da Cobertura'
+    )
+    description = models.TextField(
+        blank=True,
+        verbose_name='Descrição / Condições da Cobertura'
+    )
+    limit_amount = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name='Limite Máximo de Indenização (LMI) (R$)'
+    )
+    deductible_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name='Franquia (R$)'
+    )
+    premium_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name='Prêmio Específico (R$)'
+    )
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name='Ativa'
+    )
+
+    class Meta(TenantModel.Meta):
+        verbose_name = 'Cobertura'
+        verbose_name_plural = 'Coberturas'
+        ordering = ['name']
+        indexes = [
+            models.Index(fields=['tenant', 'covered_item']),
+            models.Index(fields=['tenant', 'name']),
+            models.Index(fields=['tenant', 'is_active']),
+            models.Index(fields=['tenant', 'created_at']),
+        ]
+
+    def __str__(self):
+        return f'{self.name} (LMI: R$ {self.limit_amount})'
+
+
+class ProposalConversionLog(TenantModel):
+    '''
+    Audits and records each proposal-to-policy conversion attempt.
+    Guarantees idempotency and history tracking (Sprint 4).
+    Scoped to Tenant.
+    '''
+
+    proposal = models.ForeignKey(
+        Proposal,
+        on_delete=models.CASCADE,
+        related_name='conversion_logs',
+        verbose_name='Proposta'
+    )
+    policy = models.ForeignKey(
+        Policy,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='conversion_logs',
+        verbose_name='Apólice Gerada'
+    )
+    performed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='proposal_conversions',
+        verbose_name='Operador'
+    )
+    status_before = models.CharField(
+        max_length=30,
+        verbose_name='Status Anterior'
+    )
+    status_after = models.CharField(
+        max_length=30,
+        verbose_name='Status Posterior'
+    )
+    idempotency_key = models.CharField(
+        max_length=100,
+        blank=True,
+        db_index=True,
+        verbose_name='Chave de Idempotência'
+    )
+    details = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name='Detalhes da Conversão'
+    )
+
+    class Meta(TenantModel.Meta):
+        verbose_name = 'Histórico de Conversão'
+        verbose_name_plural = 'Histórico de Conversões'
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['tenant', 'proposal']),
+            models.Index(fields=['tenant', 'idempotency_key']),
+            models.Index(fields=['tenant', 'created_at']),
+        ]
+
+    def __str__(self):
+        return f'Conversão Proposta #{self.proposal.number} -> Apólice #{self.policy.policy_number if self.policy else "N/A"}'

@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}Apólice #{{ policy.policy_number }} — {{ policy.client.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-5xl mx-auto">
+  <!-- Top Navigation & Action -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'insurance:policy_list' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+        <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+        <span>Voltar para Apólices</span>
+      </a>
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Apólice #{{ policy.policy_number }}</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-xs font-medium 
+          {% if policy.status == 'ACTIVE' %}bg-[#166534]/10 text-[#166534]
+          {% elif policy.status == 'EXPIRED' %}bg-amber-500/10 text-amber-700
+          {% elif policy.status == 'CANCELLED' %}bg-[#D64545]/10 text-[#D64545]
+          {% else %}bg-black/5 text-[#6B7280]{% endif %}">
+          {{ policy.get_status_display }}
+        </span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="{% url 'insurance:policy_update' policy.pk %}" class="inline-flex items-center gap-1.5 bg-[#0E0E0E] hover:bg-black/80 text-white text-xs font-medium px-4 py-2 rounded-[10px] transition-colors shadow-sm">
+        <iconify-icon icon="solar:pen-linear"></iconify-icon>
+        <span>Editar</span>
+      </a>
+      {% if tenant_membership.is_manager or user.is_superuser %}
+      <a href="{% url 'insurance:policy_delete' policy.pk %}" class="inline-flex items-center gap-1.5 border border-[#D64545]/30 text-[#D64545] hover:bg-[#D64545]/10 text-xs font-medium px-3 py-2 rounded-[10px] transition-colors">
+        <iconify-icon icon="solar:trash-bin-trash-linear"></iconify-icon>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3 text-xs">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-2">
+        <iconify-icon icon="solar:user-bold" class="text-[#166534] text-base"></iconify-icon>
+        <span>Partes Contratuais</span>
+      </h2>
+      <div>
+        <span class="text-[#6B7280] block">Cliente / Segurado:</span>
+        <a href="{% url 'clients:client_detail' policy.client.pk %}" class="text-sm font-semibold text-[#0E0E0E] hover:text-[#166534]">
+          {{ policy.client.name }}
+        </a>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Seguradora Parceira:</span>
+        <a href="{% url 'insurers:insurer_detail' policy.insurer.pk %}" class="text-sm font-semibold text-[#0E0E0E] hover:text-[#166534]">
+          {{ policy.insurer.name }}
+        </a>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Ramo de Seguro:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ policy.branch.name }}</span>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3 text-xs">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-2">
+        <iconify-icon icon="solar:tag-price-linear" class="text-[#166534] text-base"></iconify-icon>
+        <span>Prêmio e Comissão</span>
+      </h2>
+      <div>
+        <span class="text-[#6B7280] block">Prêmio Total:</span>
+        <span class="text-xl font-bold font-mono text-[#0E0E0E]">R$ {{ policy.premium_amount }}</span>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Comissão da Corretora:</span>
+        <span class="text-sm font-semibold font-mono text-[#166534]">R$ {{ policy.commission_amount }}</span>
+      </div>
+      {% if policy.source_proposal %}
+      <div>
+        <span class="text-[#6B7280] block">Proposta de Origem:</span>
+        <a href="{% url 'insurance:proposal_detail' policy.source_proposal.pk %}" class="font-mono text-[#166534] hover:underline">
+          #{{ policy.source_proposal.number }}
+        </a>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3 text-xs">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-2">
+        <iconify-icon icon="solar:calendar-linear" class="text-[#166534] text-base"></iconify-icon>
+        <span>Período de Vigência</span>
+      </h2>
+      <div>
+        <span class="text-[#6B7280] block">Início da Vigência:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ policy.start_date|date:"d/m/Y" }}</span>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Fim da Vigência:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ policy.end_date|date:"d/m/Y" }}</span>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Emissão Registrada em:</span>
+        <span class="text-[#6B7280]">{{ policy.created_at|date:"d/m/Y H:i" }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Covered Items & Coverages -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8 space-y-6">
+    <div class="flex items-center justify-between pb-3 border-b border-black/5">
+      <div>
+        <h2 class="text-base font-medium text-[#0E0E0E]">Itens Segurados & Coberturas em Vigor</h2>
+        <p class="text-xs text-[#6B7280]">Objetos segurados e garantias contratuais ativas nesta apólice.</p>
+      </div>
+
+      <a href="{% url 'insurance:policy_item_create' policy.pk %}" class="inline-flex items-center gap-1.5 bg-black/5 hover:bg-black/10 text-[#0E0E0E] text-xs font-medium px-3 py-2 rounded-[8px] transition-colors">
+        <iconify-icon icon="solar:add-circle-linear"></iconify-icon>
+        <span>Adicionar Item</span>
+      </a>
+    </div>
+
+    <div class="space-y-4">
+      {% for item in covered_items %}
+      <div class="p-4 rounded-[10px] border border-black/10 bg-[#F9FAFB] space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[10px] font-semibold uppercase bg-black/10 text-[#0E0E0E]">
+              {{ item.get_item_type_display }}
+            </span>
+            <span class="text-sm font-semibold text-[#0E0E0E]">{{ item.description }}</span>
+            {% if item.external_reference %}
+            <span class="text-xs font-mono text-[#6B7280] bg-white px-1.5 py-0.5 rounded border border-black/10">
+              Ref: {{ item.external_reference }}
+            </span>
+            {% endif %}
+          </div>
+
+          <div class="flex items-center gap-2">
+            <a href="{% url 'insurance:item_coverage_create' item.pk %}" class="text-xs text-[#166534] hover:underline font-medium flex items-center gap-1">
+              <iconify-icon icon="solar:shield-plus-linear"></iconify-icon>
+              <span>Nova Cobertura</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="pl-4 border-l-2 border-[#166534]/30 space-y-1 text-xs">
+          {% for cov in item.coverages.all %}
+          <div class="flex items-center justify-between py-1 border-b border-black/5 last:border-0">
+            <div>
+              <span class="font-medium text-[#0E0E0E]">{{ cov.name }}</span>
+              {% if cov.description %}<span class="text-[#6B7280] ml-1">({{ cov.description }})</span>{% endif %}
+            </div>
+            <div class="text-right">
+              <span class="font-mono text-[#0E0E0E]">LMI: R$ {{ cov.limit_amount }}</span>
+              {% if cov.deductible_amount > 0 %}
+              <span class="text-[#6B7280] ml-2">Franquia: R$ {{ cov.deductible_amount }}</span>
+              {% endif %}
+            </div>
+          </div>
+          {% empty %}
+          <p class="text-xs text-[#6B7280] italic py-1">Nenhuma cobertura detalhada cadastrada para este bem.</p>
+          {% endfor %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="text-center py-6 text-[#6B7280]">
+        <p class="text-xs">Nenhum item coberto vinculado a esta apólice.</p>
+        <a href="{% url 'insurance:policy_item_create' policy.pk %}" class="inline-block text-xs text-[#166534] font-medium hover:underline mt-1">
+          Vincular item segurado &rarr;
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Observações -->
+  {% if policy.notes %}
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+    <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-2">Observações da Apólice</h2>
+    <p class="text-xs text-[#6B7280] whitespace-pre-line">{{ policy.notes }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
