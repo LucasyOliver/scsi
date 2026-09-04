@@ -11,6 +11,7 @@ from django.utils import timezone
 from accounts.models import CustomUser
 from clients.models import Client, PersonType
 from claims.models import Claim, ClaimStatus
+from crm.models import Negotiation, NegotiationMovement, NegotiationStatus, Pipeline, PipelineStage
 from insurance.models import (
     Coverage,
     CoveredItem,
@@ -535,3 +536,186 @@ class Command(BaseCommand):
             )
 
         self.stdout.write(self.style.SUCCESS('Carga de sinistros, endossos e renovações concluída com sucesso!'))
+
+        # ======================================================================
+        # 12. Sprint 6 — CRM e Pipelines de Vendas
+        # ======================================================================
+        self._seed_crm(tenant1, tenant2, owner1, owner2)
+        self.stdout.write(self.style.SUCCESS('Carga de CRM (pipelines, etapas e oportunidades) concluída com sucesso!'))
+
+    def _seed_crm(self, tenant1, tenant2, owner1, owner2):
+        '''
+        Seeds default pipelines, sequential stages, and initial opportunities for CRM.
+        '''
+        agent1 = CustomUser.objects.filter(email='corretor@alpha.com.br').first() or owner1
+        # 1. Pipeline SP
+        pipe1, _ = Pipeline.objects.get_or_create(
+            tenant=tenant1,
+            name='Funil Comercial Geral',
+            defaults={'is_default': True, 'is_active': True}
+        )
+        stages1_data = [
+            ('Prospecção / Lead', 1, '#2563EB', False),
+            ('Qualificação', 2, '#4F46E5', False),
+            ('Cotação / Proposta', 3, '#D97706', False),
+            ('Negociação / Fechamento', 4, '#7C3AED', False),
+            ('Ganha / Emitida', 5, '#166534', True),
+            ('Perdida', 6, '#D64545', True),
+        ]
+        stages1 = {}
+        for name, order, color, is_closed in stages1_data:
+            st, _ = PipelineStage.objects.get_or_create(
+                pipeline=pipe1,
+                name=name,
+                defaults={'order': order, 'color': color, 'is_closed': is_closed, 'is_active': True}
+            )
+            stages1[name] = st
+
+        client_tech = Client.objects.filter(tenant=tenant1, name__icontains='TechLog').first()
+        client_roberto = Client.objects.filter(tenant=tenant1, name__icontains='Roberto').first()
+        client_camila = Client.objects.filter(tenant=tenant1, name__icontains='Camila').first()
+
+        if client_tech:
+            neg1, created1 = Negotiation.objects.get_or_create(
+                tenant=tenant1,
+                title='Seguro Frota - TechLog (12 Caminhões)',
+                defaults={
+                    'client': client_tech,
+                    'pipeline': pipe1,
+                    'stage': stages1['Cotação / Proposta'],
+                    'producer': owner1,
+                    'value_amount': Decimal('38500.00'),
+                    'expected_close_date': timezone.now().date() + timezone.timedelta(days=15),
+                    'status': NegotiationStatus.OPEN,
+                    'notes': 'Frota em expansão no interior de SP. Apresentar comparativo Porto Seguro e Tokio Marine.',
+                }
+            )
+            if created1:
+                NegotiationMovement.objects.create(
+                    tenant=tenant1,
+                    negotiation=neg1,
+                    from_stage=stages1['Qualificação'],
+                    to_stage=stages1['Cotação / Proposta'],
+                    moved_by=owner1,
+                )
+
+        if client_roberto:
+            neg2, created2 = Negotiation.objects.get_or_create(
+                tenant=tenant1,
+                title='Seguro Auto Corolla Cross - Roberto Silveira',
+                defaults={
+                    'client': client_roberto,
+                    'pipeline': pipe1,
+                    'stage': stages1['Ganha / Emitida'],
+                    'producer': owner1,
+                    'value_amount': Decimal('3450.00'),
+                    'expected_close_date': timezone.now().date() - timezone.timedelta(days=5),
+                    'status': NegotiationStatus.WON,
+                    'notes': 'Apólice emitida na Bradesco Seguros com bônus classe 3.',
+                }
+            )
+            if created2:
+                NegotiationMovement.objects.create(
+                    tenant=tenant1,
+                    negotiation=neg2,
+                    from_stage=stages1['Negociação / Fechamento'],
+                    to_stage=stages1['Ganha / Emitida'],
+                    moved_by=owner1,
+                )
+
+        if client_camila:
+            neg3, created3 = Negotiation.objects.get_or_create(
+                tenant=tenant1,
+                title='Seguro Residencial Alphaville - Camila Duarte',
+                defaults={
+                    'client': client_camila,
+                    'pipeline': pipe1,
+                    'stage': stages1['Qualificação'],
+                    'producer': agent1,
+                    'value_amount': Decimal('1800.00'),
+                    'expected_close_date': timezone.now().date() + timezone.timedelta(days=20),
+                    'status': NegotiationStatus.OPEN,
+                    'notes': 'Residência de alto padrão. Cotação em andamento com cobertura de obras de arte.',
+                }
+            )
+            if created3:
+                NegotiationMovement.objects.create(
+                    tenant=tenant1,
+                    negotiation=neg3,
+                    from_stage=stages1['Prospecção / Lead'],
+                    to_stage=stages1['Qualificação'],
+                    moved_by=agent1,
+                )
+
+        # 2. Pipeline RJ
+        pipe2, _ = Pipeline.objects.get_or_create(
+            tenant=tenant2,
+            name='Vendas Corporativas & PME',
+            defaults={'is_default': True, 'is_active': True}
+        )
+        stages2_data = [
+            ('Contato Inicial', 1, '#2563EB', False),
+            ('Levantamento de Risco', 2, '#4F46E5', False),
+            ('Apresentação da Proposta', 3, '#D97706', False),
+            ('Fechamento / Ganho', 4, '#166534', True),
+            ('Perdido', 5, '#D64545', True),
+        ]
+        stages2 = {}
+        for name, order, color, is_closed in stages2_data:
+            st, _ = PipelineStage.objects.get_or_create(
+                pipeline=pipe2,
+                name=name,
+                defaults={'order': order, 'color': color, 'is_closed': is_closed, 'is_active': True}
+            )
+            stages2[name] = st
+
+        client_guanabara = Client.objects.filter(tenant=tenant2, name__icontains='Guanabara').first()
+        client_juliana = Client.objects.filter(tenant=tenant2, name__icontains='Juliana').first()
+
+        if client_guanabara:
+            neg4, created4 = Negotiation.objects.get_or_create(
+                tenant=tenant2,
+                title='Plano de Saúde PME - Guanabara Gastronomia',
+                defaults={
+                    'client': client_guanabara,
+                    'pipeline': pipe2,
+                    'stage': stages2['Levantamento de Risco'],
+                    'producer': owner2,
+                    'value_amount': Decimal('14200.00'),
+                    'expected_close_date': timezone.now().date() + timezone.timedelta(days=12),
+                    'status': NegotiationStatus.OPEN,
+                    'notes': 'Cotação de saúde coletiva empresarial para 18 colaboradores.',
+                }
+            )
+            if created4:
+                NegotiationMovement.objects.create(
+                    tenant=tenant2,
+                    negotiation=neg4,
+                    from_stage=stages2['Contato Inicial'],
+                    to_stage=stages2['Levantamento de Risco'],
+                    moved_by=owner2,
+                )
+
+        if client_juliana:
+            neg5, created5 = Negotiation.objects.get_or_create(
+                tenant=tenant2,
+                title='RC Profissional Médico - Dra. Juliana Marcondes',
+                defaults={
+                    'client': client_juliana,
+                    'pipeline': pipe2,
+                    'stage': stages2['Apresentação da Proposta'],
+                    'producer': owner2,
+                    'value_amount': Decimal('2900.00'),
+                    'expected_close_date': timezone.now().date() + timezone.timedelta(days=7),
+                    'status': NegotiationStatus.OPEN,
+                    'notes': 'Médica dermatologista. Limite de cobertura solicitado R$ 500.000,00.',
+                }
+            )
+            if created5:
+                NegotiationMovement.objects.create(
+                    tenant=tenant2,
+                    negotiation=neg5,
+                    from_stage=stages2['Levantamento de Risco'],
+                    to_stage=stages2['Apresentação da Proposta'],
+                    moved_by=owner2,
+                )

@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ negotiation.title }} — CRM — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-5xl mx-auto">
+  <!-- Top Navigation & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'crm:kanban' %}?pipeline={{ negotiation.pipeline_id }}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+        <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+        <span>Voltar para o Pipeline</span>
+      </a>
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">
+          {{ negotiation.title }}
+        </h1>
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium text-white shadow-xs" style="background-color: {{ negotiation.stage.color }};">
+          {{ negotiation.stage.name }}
+        </span>
+        {% if negotiation.status == 'WON' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-emerald-50 text-emerald-700">
+          Ganha / Convertida
+        </span>
+        {% elif negotiation.status == 'LOST' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-red-50 text-red-700">
+          Perdida
+        </span>
+        {% else %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-blue-50 text-blue-700">
+          Em Andamento
+        </span>
+        {% endif %}
+      </div>
+      <p class="text-xs text-[#6B7280] mt-1 font-mono">
+        Pipeline: {{ negotiation.pipeline.name }} &bull; Criada em: {{ negotiation.created_at|date:"d/m/Y H:i" }}
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="{% url 'crm:negotiation_update' negotiation.pk %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-black/10 hover:bg-black/5 text-[#0E0E0E] rounded-[10px] text-xs font-medium transition-colors">
+        <iconify-icon icon="solar:pen-linear" class="text-base"></iconify-icon>
+        <span>Editar</span>
+      </a>
+      {% if tenant_membership.is_manager or tenant_membership.is_admin or user.is_superuser %}
+      <a href="{% url 'crm:negotiation_delete' negotiation.pk %}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-[#D64545]/20 hover:bg-[#D64545]/5 text-[#D64545] rounded-[10px] text-xs font-medium transition-colors">
+        <iconify-icon icon="solar:trash-bin-trash-linear" class="text-base"></iconify-icon>
+        <span>Remover</span>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Key Metrics Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Valor Estimado</div>
+      <div class="text-xl font-medium font-mono text-[#0E0E0E] mt-1">
+        R$ {{ negotiation.value_amount }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Prêmio / Capital estimado</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Cliente / Prospect</div>
+      <div class="text-base font-medium text-[#0E0E0E] mt-1 truncate">
+        <a href="{% url 'clients:client_detail' negotiation.client.pk %}" class="hover:text-[#166534]">
+          {{ negotiation.client.name }}
+        </a>
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">{{ negotiation.client.tax_id|default:"Cadastro ativo" }}</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Produtor / Responsável</div>
+      <div class="text-base font-medium text-[#0E0E0E] mt-1 truncate">
+        {{ negotiation.producer.get_full_name|default:negotiation.producer.email|default:"Não atribuído" }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Responsável pelo fechamento</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Previsão de Conclusão</div>
+      <div class="text-xl font-medium text-[#0E0E0E] mt-1">
+        {% if negotiation.expected_close_date %}
+        {{ negotiation.expected_close_date|date:"d/m/Y" }}
+        {% else %}
+        <span class="text-sm text-[#6B7280]">Não informada</span>
+        {% endif %}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Meta estimada</div>
+    </div>
+  </div>
+
+  <!-- Grid: Details & Movements History -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Main Info & Notes -->
+    <div class="lg:col-span-2 space-y-6">
+      <!-- Observações -->
+      <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3">
+        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-1.5">
+          <iconify-icon icon="solar:notes-linear" class="text-base text-[#166534]"></iconify-icon>
+          <span>Observações e Contexto da Oportunidade</span>
+        </h2>
+        {% if negotiation.notes %}
+        <div class="text-sm text-[#0E0E0E] whitespace-pre-line leading-relaxed bg-[#F9FAFB] p-4 rounded-[10px] border border-black/5">
+          {{ negotiation.notes }}
+        </div>
+        {% else %}
+        <p class="text-xs text-[#6B7280] italic">Nenhuma observação cadastrada para esta negociação.</p>
+        {% endif %}
+      </div>
+
+      <!-- Quick Move Card -->
+      <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-1.5">
+          <iconify-icon icon="solar:transfer-horizontal-linear" class="text-base text-[#166534]"></iconify-icon>
+          <span>Avançar Etapa do Funil</span>
+        </h2>
+
+        <div class="flex flex-wrap gap-2">
+          {% for st in negotiation.pipeline.stages.all %}
+          <form method="post" action="{% url 'crm:negotiation_move' negotiation.pk %}" class="inline">
+            {% csrf_token %}
+            <input type="hidden" name="stage_id" value="{{ st.id }}">
+            <button type="submit" class="px-3 py-2 rounded-[8px] text-xs font-medium border transition-all flex items-center gap-1.5 {% if st.id == negotiation.stage_id %}bg-black/5 border-black text-[#0E0E0E] cursor-default font-semibold{% else %}bg-white border-black/10 hover:border-black/30 text-[#6B7280] hover:text-[#0E0E0E]{% endif %}" {% if st.id == negotiation.stage_id %}disabled{% endif %}>
+              <span class="w-2.5 h-2.5 rounded-full" style="background-color: {{ st.color }};"></span>
+              <span>{{ st.name }}</span>
+            </button>
+          </form>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Timeline of Movements -->
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-1.5">
+        <iconify-icon icon="solar:history-linear" class="text-base text-[#166534]"></iconify-icon>
+        <span>Histórico de Movimentações</span>
+      </h2>
+
+      <div class="relative pl-4 border-l-2 border-black/10 space-y-4">
+        {% for mov in movements %}
+        <div class="relative text-xs space-y-1">
+          <div class="absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full border-2 border-white" style="background-color: {{ mov.to_stage.color }};"></div>
+          <div class="font-semibold text-[#0E0E0E]">
+            {% if mov.from_stage %}{{ mov.from_stage.name }} &rarr; {% else %}Criada em {% endif %}{{ mov.to_stage.name }}
+          </div>
+          <div class="text-[11px] text-[#6B7280]">
+            Por {{ mov.moved_by.get_short_name|default:mov.moved_by.email|default:"Sistema" }}
+          </div>
+          <div class="text-[10px] font-mono text-[#9CA3AF]">
+            {{ mov.moved_at|date:"d/m/Y H:i" }}
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-xs text-[#6B7280] italic">Nenhuma movimentação registrada.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

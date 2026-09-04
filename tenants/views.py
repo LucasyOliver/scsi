@@ -40,6 +40,7 @@ class OnboardingView(FormView):
 class TenantDashboardView(TenantRequiredMixin, TemplateView):
     '''
     Main dashboard for the active brokerage.
+    Includes live counts and CRM sales funnel metrics.
     '''
     template_name = 'tenants/dashboard.html'
 
@@ -54,6 +55,33 @@ class TenantDashboardView(TenantRequiredMixin, TemplateView):
             tenant=tenant,
             is_active=True
         ).count()
+
+        # Operational counts (safe lazy imports or conditional models)
+        from clients.models import Client
+        from insurance.models import Proposal, Policy
+        from claims.models import Claim
+        from crm.models import Negotiation, NegotiationStatus, Pipeline
+        from crm.services import CRMService
+        from decimal import Decimal
+        from django.db.models import Sum
+
+        context['total_clients'] = Client.objects.filter(tenant=tenant).count()
+        context['total_proposals'] = Proposal.objects.filter(tenant=tenant).count()
+        context['total_active_policies'] = Policy.objects.filter(tenant=tenant, status='ACTIVE').count()
+        context['total_open_claims'] = Claim.objects.filter(tenant=tenant, status__in=['OPEN', 'ANALYSIS']).count()
+
+        # CRM Metrics
+        active_negs = Negotiation.objects.filter(tenant=tenant, status=NegotiationStatus.OPEN)
+        context['total_crm_negotiations'] = active_negs.count()
+        pipe_sum = active_negs.aggregate(total=Sum('value_amount'))['total']
+        context['crm_pipeline_value'] = pipe_sum or Decimal('0.00')
+
+        # Funnel metrics from default pipeline
+        default_pipe = Pipeline.objects.filter(tenant=tenant, is_default=True).first() or Pipeline.objects.filter(tenant=tenant).first()
+        if default_pipe:
+            context['default_pipeline'] = default_pipe
+            context['funnel_metrics'] = CRMService.get_funnel_metrics(default_pipe, tenant)
+
         return context
 
 

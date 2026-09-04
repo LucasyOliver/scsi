@@ -181,3 +181,15 @@ class TenantMembership(TimeStampedModel):
     @property
     def is_manager(self):
         return self.role in [TenantMembershipRole.OWNER, TenantMembershipRole.MANAGER]
+
+    @property
+    def is_agent(self):
+        return self.role == TenantMembershipRole.AGENT
+
+    @property
+    def is_producer(self):
+        return self.role == TenantMembershipRole.PRODUCER
+
+    @property
+    def is_producer_or_agent(self):
+        return self.role in [TenantMembershipRole.PRODUCER, TenantMembershipRole.AGENT]

@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object.pk %}Editar {{ object.name }} — Etapa{% else %}Nova Etapa{% endif %} — {{ pipeline.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto space-y-6">
+  <div>
+    <a href="{% url 'crm:pipeline_update' pipeline.pk %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+      <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+      <span>Voltar ao Pipeline</span>
+    </a>
+    <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">
+      {% if object.pk %}Editar Etapa: {{ object.name }}{% else %}Nova Etapa de Pipeline{% endif %}
+    </h1>
+    <p class="text-sm text-[#6B7280] mt-1">
+      Pipeline: <strong class="text-[#0E0E0E]">{{ pipeline.name }}</strong>
+    </p>
+  </div>
+
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
+    <form method="post" novalidate class="space-y-5">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="p-3.5 rounded-[10px] bg-[#D64545]/10 border border-[#D64545]/20 text-[#D64545] text-xs font-medium space-y-1">
+        {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div>
+        <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Nome da Etapa *</label>
+        {{ form.name }}
+        {% if form.name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.name.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Ordem de Exibição *</label>
+          {{ form.order }}
+          {% if form.order.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.order.errors.0 }}</p>{% endif %}
+          <p class="text-[11px] text-[#6B7280] mt-1">Posição relativa na esteira Kanban.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Cor da Etapa *</label>
+          {{ form.color }}
+          {% if form.color.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.color.errors.0 }}</p>{% endif %}
+          <p class="text-[11px] text-[#6B7280] mt-1">Identificador visual da coluna.</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-2">
+        <div class="flex items-center gap-2">
+          {{ form.is_closed }}
+          <label for="{{ form.is_closed.id_for_label }}" class="text-xs font-medium text-[#0E0E0E] cursor-pointer">
+            Etapa de fechamento (marca oportunidade como concluída/ganha ou perdida)
+          </label>
+        </div>
+
+        <div class="flex items-center gap-2">
+          {{ form.is_active }}
+          <label for="{{ form.is_active.id_for_label }}" class="text-xs font-medium text-[#0E0E0E] cursor-pointer">
+            Etapa ativa no Kanban
+          </label>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-4 border-t border-black/5">
+        <a href="{% url 'crm:pipeline_update' pipeline.pk %}" class="px-4 py-2.5 rounded-[10px] text-xs font-medium text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 transition-colors">
+          Cancelar
+        </a>
+        <button type="submit" class="bg-[#166534] text-white text-xs font-medium px-5 py-2.5 rounded-[10px] hover:bg-[#14532d] transition-colors shadow-sm flex items-center gap-1.5">
+          <iconify-icon icon="solar:check-circle-linear" class="text-base"></iconify-icon>
+          <span>{% if object.pk %}Salvar Alterações{% else %}Adicionar Etapa{% endif %}</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

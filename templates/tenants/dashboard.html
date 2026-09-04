@@ -19,54 +19,103 @@
       </p>
     </div>
 
-    {% if membership.is_admin or user.is_superuser %}
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{% url 'crm:kanban' %}" class="bg-[#166534] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#14532d] transition-colors shadow-sm flex items-center gap-1.5">
+        <iconify-icon icon="solar:kanban-linear"></iconify-icon>
+        <span>Pipeline CRM</span>
+      </a>
+      {% if membership.is_admin or user.is_superuser %}
       <a href="{% url 'tenants:user_invite' %}" class="bg-[#0E0E0E] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-black/80 transition-colors shadow-sm flex items-center gap-1.5">
         <iconify-icon icon="solar:user-plus-linear"></iconify-icon>
         <span>Convidar Usuário</span>
       </a>
+      {% endif %}
     </div>
-    {% endif %}
   </div>
 
   <!-- Metric Overview Cards -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-    <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+    <a href="{% url 'crm:kanban' %}" class="bg-white rounded-[14px] card-shadow card-border p-6 block hover:border-[#166534]/30 transition-colors">
       <div class="flex items-center justify-between text-xs font-medium text-[#6B7280] uppercase tracking-wider mb-2">
-        <span>Equipe Ativa</span>
-        <iconify-icon icon="solar:users-group-two-rounded-linear" class="text-lg text-[#166534]"></iconify-icon>
+        <span>Pipeline CRM</span>
+        <iconify-icon icon="solar:chart-square-linear" class="text-lg text-[#166534]"></iconify-icon>
       </div>
-      <div class="text-3xl font-medium text-[#0E0E0E]">{{ total_members }}</div>
-      <p class="text-xs text-[#6B7280] mt-2">Membros vinculados nesta corretora</p>
-    </div>
+      <div class="text-3xl font-medium text-[#0E0E0E]">{{ total_crm_negotiations }}</div>
+      <p class="text-xs text-[#6B7280] mt-2 font-mono">
+        R$ {{ crm_pipeline_value|default:"0.00" }} em negociação
+      </p>
+    </a>
 
-    <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+    <a href="{% url 'clients:client_list' %}" class="bg-white rounded-[14px] card-shadow card-border p-6 block hover:border-[#166534]/30 transition-colors">
       <div class="flex items-center justify-between text-xs font-medium text-[#6B7280] uppercase tracking-wider mb-2">
-        <span>Clientes (Sprint 3)</span>
+        <span>Clientes Ativos</span>
         <iconify-icon icon="solar:user-id-linear" class="text-lg text-[#4A90E2]"></iconify-icon>
       </div>
-      <div class="text-3xl font-medium text-[#0E0E0E]">0</div>
-      <p class="text-xs text-[#6B7280] mt-2">Próxima sprint: Cadastros base</p>
-    </div>
+      <div class="text-3xl font-medium text-[#0E0E0E]">{{ total_clients }}</div>
+      <p class="text-xs text-[#6B7280] mt-2">Segurados e prospects</p>
+    </a>
 
-    <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+    <a href="{% url 'insurance:proposal_list' %}" class="bg-white rounded-[14px] card-shadow card-border p-6 block hover:border-[#166534]/30 transition-colors">
       <div class="flex items-center justify-between text-xs font-medium text-[#6B7280] uppercase tracking-wider mb-2">
-        <span>Propostas (Sprint 4)</span>
+        <span>Propostas</span>
         <iconify-icon icon="solar:document-text-linear" class="text-lg text-amber-600"></iconify-icon>
       </div>
-      <div class="text-3xl font-medium text-[#0E0E0E]">0</div>
-      <p class="text-xs text-[#6B7280] mt-2">Cotações e conversões</p>
-    </div>
+      <div class="text-3xl font-medium text-[#0E0E0E]">{{ total_proposals }}</div>
+      <p class="text-xs text-[#6B7280] mt-2">Cotações registradas</p>
+    </a>
 
-    <div class="bg-white rounded-[14px] card-shadow card-border p-6">
+    <a href="{% url 'insurance:policy_list' %}" class="bg-white rounded-[14px] card-shadow card-border p-6 block hover:border-[#166534]/30 transition-colors">
       <div class="flex items-center justify-between text-xs font-medium text-[#6B7280] uppercase tracking-wider mb-2">
         <span>Apólices em Vigor</span>
         <iconify-icon icon="solar:shield-check-linear" class="text-lg text-[#166534]"></iconify-icon>
       </div>
-      <div class="text-3xl font-medium text-[#0E0E0E]">0</div>
-      <p class="text-xs text-[#6B7280] mt-2">Contratos emitidos</p>
+      <div class="text-3xl font-medium text-[#0E0E0E]">{{ total_active_policies }}</div>
+      <p class="text-xs text-[#6B7280] mt-2">Contratos emitidos ativos</p>
+    </a>
+  </div>
+
+  <!-- Funnel Progress Section -->
+  {% if funnel_metrics %}
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-black/5">
+      <div>
+        <h2 class="text-base font-medium text-[#0E0E0E] flex items-center gap-2">
+          <iconify-icon icon="solar:funnel-linear" class="text-lg text-[#166534]"></iconify-icon>
+          <span>Funil de Vendas — {{ default_pipeline.name }}</span>
+        </h2>
+        <p class="text-xs text-[#6B7280] mt-0.5">Distribuição do valor estimado por etapa do pipeline</p>
+      </div>
+
+      <div class="flex items-center gap-4 text-xs font-mono">
+        <div>
+          <span class="text-[#6B7280]">Win Rate:</span>
+          <span class="font-medium text-[#166534] ml-1">{{ funnel_metrics.win_rate }}%</span>
+        </div>
+        <div>
+          <span class="text-[#6B7280]">Total:</span>
+          <span class="font-medium text-[#0E0E0E] ml-1">R$ {{ funnel_metrics.total_value }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Funnel Stage Progression Bars -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      {% for stage_stat in funnel_metrics.stages %}
+      <div class="p-3.5 rounded-[10px] bg-[#F7F7F5] border border-black/5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="w-2.5 h-2.5 rounded-full" style="background-color: {{ stage_stat.color }};"></span>
+          <span class="text-[11px] font-mono font-medium text-[#6B7280]">{{ stage_stat.percentage }}%</span>
+        </div>
+        <div>
+          <div class="text-xs font-medium text-[#0E0E0E] truncate" title="{{ stage_stat.name }}">{{ stage_stat.name }}</div>
+          <div class="text-base font-medium font-mono text-[#0E0E0E] mt-1">{{ stage_stat.count }}</div>
+          <div class="text-[10px] font-mono text-[#6B7280] truncate">R$ {{ stage_stat.value }}</div>
+        </div>
+      </div>
+      {% endfor %}
     </div>
   </div>
+  {% endif %}
 
   <!-- Operational Modules Card -->
   <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
@@ -75,6 +124,20 @@
     </h2>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="p-4 rounded-[10px] border border-black/5 bg-[#F7F7F5] flex items-start gap-3">
+        <div class="w-10 h-10 rounded-[8px] bg-[#166534]/10 text-[#166534] flex items-center justify-center flex-shrink-0">
+          <iconify-icon icon="solar:kanban-linear" class="text-xl"></iconify-icon>
+        </div>
+        <div>
+          <h3 class="text-sm font-medium text-[#0E0E0E]">CRM & Funil Comercial</h3>
+          <p class="text-xs text-[#6B7280] mt-1">Kanban visual, drag & drop autorizado, metas e métricas de conversão.</p>
+          <a href="{% url 'crm:kanban' %}" class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium hover:underline mt-2">
+            <span>Acessar CRM</span>
+            <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+          </a>
+        </div>
+      </div>
+
       <div class="p-4 rounded-[10px] border border-black/5 bg-[#F7F7F5] flex items-start gap-3">
         <div class="w-10 h-10 rounded-[8px] bg-[#166534]/10 text-[#166534] flex items-center justify-center flex-shrink-0">
           <iconify-icon icon="solar:shield-user-linear" class="text-xl"></iconify-icon>
@@ -91,25 +154,17 @@
         </div>
       </div>
 
-      <div class="p-4 rounded-[10px] border border-black/5 bg-[#F7F7F5] flex items-start gap-3 opacity-60">
-        <div class="w-10 h-10 rounded-[8px] bg-black/5 text-[#0E0E0E] flex items-center justify-center flex-shrink-0">
-          <iconify-icon icon="solar:users-group-rounded-linear" class="text-xl"></iconify-icon>
+      <div class="p-4 rounded-[10px] border border-black/5 bg-[#F7F7F5] flex items-start gap-3">
+        <div class="w-10 h-10 rounded-[8px] bg-red-50 text-[#D64545] flex items-center justify-center flex-shrink-0">
+          <iconify-icon icon="solar:danger-triangle-linear" class="text-xl"></iconify-icon>
         </div>
         <div>
-          <h3 class="text-sm font-medium text-[#0E0E0E]">Clientes & Seguradoras</h3>
-          <p class="text-xs text-[#6B7280] mt-1">Cadastro unificado de pessoas físicas e jurídicas (Sprint 3).</p>
-          <span class="inline-block text-[10px] font-semibold uppercase text-[#6B7280] mt-2">Em breve</span>
-        </div>
-      </div>
-
-      <div class="p-4 rounded-[10px] border border-black/5 bg-[#F7F7F5] flex items-start gap-3 opacity-60">
-        <div class="w-10 h-10 rounded-[8px] bg-black/5 text-[#0E0E0E] flex items-center justify-center flex-shrink-0">
-          <iconify-icon icon="solar:chat-round-dots-linear" class="text-xl"></iconify-icon>
-        </div>
-        <div>
-          <h3 class="text-sm font-medium text-[#0E0E0E]">Assistente Inteligente (IA)</h3>
-          <p class="text-xs text-[#6B7280] mt-1">Consultas com OpenAI GPT-5.5-mini e LangGraph (Sprints 12-14).</p>
-          <span class="inline-block text-[10px] font-semibold uppercase text-[#6B7280] mt-2">Em breve</span>
+          <h3 class="text-sm font-medium text-[#0E0E0E]">Sinistros & Regulação</h3>
+          <p class="text-xs text-[#6B7280] mt-1">{{ total_open_claims }} sinistro{{ total_open_claims|pluralize:"s" }} em aberto ou análise de regulação.</p>
+          <a href="{% url 'claims:claim_list' %}" class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium hover:underline mt-2">
+            <span>Ver Sinistros</span>
+            <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+          </a>
         </div>
       </div>
     </div>

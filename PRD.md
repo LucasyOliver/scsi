@@ -2391,15 +2391,15 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 6 — CRM e pipeline
 
-- [ ] Criar `Pipeline`.
-- [ ] Criar `PipelineStage`.
-- [ ] Criar `Negotiation`.
-- [ ] Criar `NegotiationMovement`.
-- [ ] Criar grid.
-- [ ] Criar Kanban.
-- [ ] Permitir reordenação configurável.
-- [ ] Validar autorização de drag/drop.
-- [ ] Alimentar métricas de funil.
+- [X] Criar `Pipeline`.
+- [X] Criar `PipelineStage`.
+- [X] Criar `Negotiation`.
+- [X] Criar `NegotiationMovement`.
+- [X] Criar grid.
+- [X] Criar Kanban.
+- [X] Permitir reordenação configurável.
+- [X] Validar autorização de drag/drop.
+- [X] Alimentar métricas de funil.
 
 ### Sprint 7 — Agentes, produtores e comissões
 

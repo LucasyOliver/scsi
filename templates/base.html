@@ -86,6 +86,9 @@
           <a href="{% url 'tenants:dashboard' %}" class="hover:text-[#0E0E0E] transition-colors {% if request.resolver_match.url_name == 'dashboard' %}text-[#0E0E0E] font-semibold{% endif %}">
             Dashboard
           </a>
+          <a href="{% url 'crm:kanban' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'crm' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
+            CRM
+          </a>
           <a href="{% url 'insurance:proposal_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'proposals' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
             Propostas
           </a>

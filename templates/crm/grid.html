@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+
+{% block title %}Negociações (Grid) — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">CRM — Visão em Grid</h1>
+      <p class="text-sm text-[#6B7280] mt-1">Lista tabular de todas as oportunidades e negociações em andamento.</p>
+    </div>
+
+    <div class="flex items-center gap-3 self-start sm:self-auto">
+      <!-- Grid / Kanban Switcher -->
+      <div class="inline-flex rounded-[10px] bg-black/5 p-1 border border-black/10">
+        <a href="{% url 'crm:kanban' %}{% if current_pipeline_id %}?pipeline={{ current_pipeline_id }}{% endif %}" class="px-3 py-1.5 rounded-[8px] text-xs font-medium text-[#6B7280] hover:text-[#0E0E0E] transition-colors flex items-center gap-1.5">
+          <iconify-icon icon="solar:widget-2-linear" class="text-sm"></iconify-icon>
+          <span>Kanban</span>
+        </a>
+        <a href="{% url 'crm:grid' %}{% if current_pipeline_id %}?pipeline={{ current_pipeline_id }}{% endif %}" class="px-3 py-1.5 rounded-[8px] text-xs font-medium bg-white text-[#0E0E0E] shadow-sm flex items-center gap-1.5">
+          <iconify-icon icon="solar:list-bold" class="text-sm"></iconify-icon>
+          <span>Grid</span>
+        </a>
+      </div>
+
+      <a href="{% url 'crm:negotiation_create' %}{% if current_pipeline_id %}?pipeline={{ current_pipeline_id }}{% endif %}" class="inline-flex items-center gap-2 bg-[#166534] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm">
+        <iconify-icon icon="solar:add-circle-linear" class="text-base"></iconify-icon>
+        <span>Nova Negociação</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+    <form method="get" class="flex flex-col lg:flex-row items-center gap-3">
+      <div class="relative flex-1 w-full">
+        <iconify-icon icon="solar:magnifer-linear" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280] text-base"></iconify-icon>
+        <input type="text" name="q" value="{{ query }}" placeholder="Pesquisar por título, cliente ou observações..."
+          class="w-full pl-10 pr-4 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#166534] focus:bg-white transition-all">
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+        <select name="pipeline" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Pipeline (Todos)</option>
+          {% for pipe in pipelines %}
+          <option value="{{ pipe.pk }}" {% if current_pipeline_id == pipe.pk|stringformat:"i" %}selected{% endif %}>{{ pipe.name }}</option>
+          {% endfor %}
+        </select>
+
+        <select name="stage" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Etapa (Todas)</option>
+          {% for st in stages %}
+          <option value="{{ st.pk }}" {% if current_stage_id == st.pk|stringformat:"i" %}selected{% endif %}>{{ st.name }}</option>
+          {% endfor %}
+        </select>
+
+        <select name="status" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Status (Todos)</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <button type="submit" class="px-4 py-2 bg-[#0E0E0E] hover:bg-black/80 text-white rounded-[10px] text-xs font-medium transition-colors">
+          Filtrar
+        </button>
+
+        {% if query or current_pipeline_id or current_stage_id or current_status %}
+        <a href="{% url 'crm:grid' %}" class="px-3 py-2 text-xs text-[#6B7280] hover:text-[#0E0E0E] transition-colors">
+          Limpar
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Negotiations Grid Table -->
+  <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-[#F9FAFB] border-b border-black/5 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+          <tr>
+            <th class="px-6 py-4">Negociação</th>
+            <th class="px-6 py-4">Cliente / Prospect</th>
+            <th class="px-6 py-4">Etapa / Pipeline</th>
+            <th class="px-6 py-4">Valor Estimado</th>
+            <th class="px-6 py-4">Previsão Fechamento</th>
+            <th class="px-6 py-4">Responsável</th>
+            <th class="px-6 py-4">Status</th>
+            <th class="px-6 py-4 text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for neg in negotiations %}
+          <tr class="hover:bg-gray-50/60 transition-colors">
+            <td class="px-6 py-4">
+              <a href="{% url 'crm:negotiation_detail' neg.pk %}" class="font-medium text-[#0E0E0E] hover:text-[#166534] transition-colors">
+                {{ neg.title }}
+              </a>
+              <div class="text-[11px] text-[#6B7280] mt-0.5">
+                Criado em: {{ neg.created_at|date:"d/m/Y" }}
+              </div>
+            </td>
+
+            <td class="px-6 py-4">
+              <a href="{% url 'clients:client_detail' neg.client.pk %}" class="text-[#0E0E0E] hover:text-[#166534] font-medium text-xs">
+                {{ neg.client.name }}
+              </a>
+            </td>
+
+            <td class="px-6 py-4 text-xs">
+              <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] font-medium text-white" style="background-color: {{ neg.stage.color }};">
+                <span>{{ neg.stage.name }}</span>
+              </span>
+              <div class="text-[11px] text-[#6B7280] mt-1">{{ neg.pipeline.name }}</div>
+            </td>
+
+            <td class="px-6 py-4 font-mono text-sm text-[#0E0E0E] font-medium">
+              R$ {{ neg.value_amount }}
+            </td>
+
+            <td class="px-6 py-4 text-xs text-[#6B7280]">
+              {% if neg.expected_close_date %}
+              {{ neg.expected_close_date|date:"d/m/Y" }}
+              {% else %}
+              —
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4 text-xs text-[#0E0E0E]">
+              {{ neg.producer.get_short_name|default:"Não atribuído" }}
+            </td>
+
+            <td class="px-6 py-4">
+              {% if neg.status == 'WON' %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium bg-emerald-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:check-circle-bold" class="text-xs"></iconify-icon>
+                <span>Ganha</span>
+              </span>
+              {% elif neg.status == 'OPEN' %}
+              <span class="inline-flex items-center gap-1 text-xs text-blue-700 font-medium bg-blue-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:clock-circle-linear" class="text-xs"></iconify-icon>
+                <span>Em Aberto</span>
+              </span>
+              {% elif neg.status == 'LOST' %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#D64545] font-medium bg-red-50 px-2 py-0.5 rounded-[6px]">
+                <span>Perdida</span>
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#6B7280] font-medium bg-gray-100 px-2 py-0.5 rounded-[6px]">
+                <span>{{ neg.get_status_display }}</span>
+              </span>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4 text-right">
+              <div class="flex items-center justify-end gap-2">
+                <a href="{% url 'crm:negotiation_detail' neg.pk %}" title="Ver detalhes" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:eye-linear" class="text-sm"></iconify-icon>
+                </a>
+                <a href="{% url 'crm:negotiation_update' neg.pk %}" title="Editar" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:pen-linear" class="text-sm"></iconify-icon>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="px-6 py-12 text-center text-[#6B7280]">
+              <div class="max-w-xs mx-auto space-y-2">
+                <iconify-icon icon="solar:hand-money-linear" class="text-3xl text-black/20"></iconify-icon>
+                <p class="text-sm font-medium text-[#0E0E0E]">Nenhuma negociação encontrada</p>
+                <p class="text-xs text-[#6B7280]">Cadastre novas oportunidades para acompanhar seu funil de vendas.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% include 'includes/pagination.html' %}
+  </div>
+</div>
+{% endblock %}

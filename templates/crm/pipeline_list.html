@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}Pipelines de Vendas — CRM — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-5xl mx-auto">
+  <!-- Top Navigation & Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'crm:kanban' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+        <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+        <span>Voltar ao Kanban</span>
+      </a>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Pipelines de Vendas</h1>
+      <p class="text-xs text-[#6B7280] mt-1">
+        Configure funis comerciais, etapas customizadas, cores e ordenação para a corretora.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="{% url 'crm:pipeline_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#166534] hover:bg-[#14532d] text-white rounded-[10px] text-xs font-medium shadow-sm transition-colors">
+        <iconify-icon icon="solar:add-circle-linear" class="text-base"></iconify-icon>
+        <span>Novo Pipeline</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Pipelines Listing -->
+  <div class="space-y-4">
+    {% for pipeline in pipelines %}
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-[10px] bg-black/5 flex items-center justify-center text-[#166534]">
+            <iconify-icon icon="solar:chart-square-linear" class="text-xl"></iconify-icon>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-medium text-[#0E0E0E]">{{ pipeline.name }}</h2>
+              {% if pipeline.is_default %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11px] font-medium bg-emerald-50 text-[#166534]">
+                Funil Padrão
+              </span>
+              {% endif %}
+              {% if not pipeline.is_active %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[11px] font-medium bg-red-50 text-red-700">
+                Inativo
+              </span>
+              {% endif %}
+            </div>
+            <p class="text-xs text-[#6B7280] mt-0.5">
+              {{ pipeline.stages.count }} etapa{{ pipeline.stages.count|pluralize:"s" }} cadastrada{{ pipeline.stages.count|pluralize:"s" }}
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <a href="{% url 'crm:kanban' %}?pipeline={{ pipeline.pk }}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-black/10 hover:bg-black/5 text-[#0E0E0E] rounded-[10px] text-xs font-medium transition-colors">
+            <iconify-icon icon="solar:kanban-linear" class="text-base"></iconify-icon>
+            <span>Ver Kanban</span>
+          </a>
+          <a href="{% url 'crm:pipeline_update' pipeline.pk %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-black/5 hover:bg-black/10 text-[#0E0E0E] rounded-[10px] text-xs font-medium transition-colors">
+            <iconify-icon icon="solar:settings-linear" class="text-base"></iconify-icon>
+            <span>Configurar Etapas</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Stages Flow Preview -->
+      <div class="pt-4 border-t border-black/5">
+        <div class="text-[11px] font-medium text-[#6B7280] uppercase tracking-wider mb-2">Fluxo de Etapas:</div>
+        <div class="flex flex-wrap items-center gap-2">
+          {% for stage in pipeline.stages.all %}
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] text-xs font-medium border border-black/10 bg-white">
+            <span class="w-2.5 h-2.5 rounded-full" style="background-color: {{ stage.color }};"></span>
+            <span>{{ stage.order }}. {{ stage.name }}</span>
+            {% if stage.is_closed %}
+            <iconify-icon icon="solar:check-circle-linear" class="text-[12px] text-[#166534] ml-0.5" title="Etapa de conclusão"></iconify-icon>
+            {% endif %}
+          </div>
+          {% if not forloop.last %}
+          <iconify-icon icon="solar:arrow-right-linear" class="text-xs text-[#6B7280]"></iconify-icon>
+          {% endif %}
+          {% empty %}
+          <p class="text-xs text-[#6B7280] italic">Nenhuma etapa cadastrada neste pipeline.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% empty %}
+    <div class="bg-white rounded-[14px] card-shadow card-border p-12 text-center">
+      <div class="w-12 h-12 rounded-[12px] bg-black/5 flex items-center justify-center mx-auto mb-3 text-[#6B7280]">
+        <iconify-icon icon="solar:chart-square-linear" class="text-2xl"></iconify-icon>
+      </div>
+      <h3 class="text-sm font-medium text-[#0E0E0E]">Nenhum pipeline configurado</h3>
+      <p class="text-xs text-[#6B7280] mt-1 max-w-sm mx-auto">
+        Crie seu primeiro pipeline comercial para organizar oportunidades e processos de vendas.
+      </p>
+      <a href="{% url 'crm:pipeline_create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#166534] hover:bg-[#14532d] text-white rounded-[10px] text-xs font-medium shadow-sm transition-colors mt-4">
+        <iconify-icon icon="solar:add-circle-linear" class="text-base"></iconify-icon>
+        <span>Criar Pipeline</span>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

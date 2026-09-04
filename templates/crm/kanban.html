@@ -1,0 +1,292 @@
+{% extends 'base.html' %}
+
+{% block title %}CRM & Pipeline — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header & Top Navigation -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">CRM & Funil de Vendas</h1>
+      <p class="text-sm text-[#6B7280] mt-1">Gestão visual de negociações, pipeline de oportunidades e conversão.</p>
+    </div>
+
+    <div class="flex items-center gap-3 self-start sm:self-auto">
+      <!-- Grid / Kanban Switcher -->
+      <div class="inline-flex rounded-[10px] bg-black/5 p-1 border border-black/10">
+        <a href="{% url 'crm:kanban' %}{% if active_pipeline %}?pipeline={{ active_pipeline.pk }}{% endif %}" class="px-3 py-1.5 rounded-[8px] text-xs font-medium bg-white text-[#0E0E0E] shadow-sm flex items-center gap-1.5">
+          <iconify-icon icon="solar:widget-2-bold" class="text-sm"></iconify-icon>
+          <span>Kanban</span>
+        </a>
+        <a href="{% url 'crm:grid' %}{% if active_pipeline %}?pipeline={{ active_pipeline.pk }}{% endif %}" class="px-3 py-1.5 rounded-[8px] text-xs font-medium text-[#6B7280] hover:text-[#0E0E0E] transition-colors flex items-center gap-1.5">
+          <iconify-icon icon="solar:list-linear" class="text-sm"></iconify-icon>
+          <span>Grid</span>
+        </a>
+      </div>
+
+      <a href="{% url 'crm:negotiation_create' %}{% if active_pipeline %}?pipeline={{ active_pipeline.pk }}{% endif %}" class="inline-flex items-center gap-2 bg-[#166534] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm">
+        <iconify-icon icon="solar:add-circle-linear" class="text-base"></iconify-icon>
+        <span>Nova Negociação</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Pipeline Tabs & Pipelines Config Link -->
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-3">
+    <div class="flex flex-wrap items-center gap-2">
+      {% for pipe in pipelines %}
+      <a href="{% url 'crm:kanban' %}?pipeline={{ pipe.pk }}" class="px-3.5 py-1.5 rounded-[8px] text-xs font-medium transition-all {% if active_pipeline.pk == pipe.pk %}bg-[#0E0E0E] text-white shadow-sm{% else %}bg-white border border-black/10 text-[#6B7280] hover:text-[#0E0E0E]{% endif %}">
+        {{ pipe.name }}
+      </a>
+      {% endfor %}
+    </div>
+
+    {% if tenant_membership.is_admin or user.is_superuser %}
+    <a href="{% url 'crm:pipeline_list' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1">
+      <iconify-icon icon="solar:settings-linear" class="text-sm"></iconify-icon>
+      <span>Configurar Etapas do Funil</span>
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Funnel KPI Metrics Bar (Sprint 6) -->
+  {% if funnel_metrics %}
+  <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-3.5">
+      <div class="text-[11px] font-medium text-[#6B7280] uppercase tracking-wider">Total Oportunidades</div>
+      <div class="text-xl font-medium text-[#0E0E0E] mt-1">{{ funnel_metrics.total_count }}</div>
+      <div class="text-[11px] text-[#6B7280] font-mono mt-0.5">R$ {{ funnel_metrics.total_value }}</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-3.5">
+      <div class="text-[11px] font-medium text-blue-700 uppercase tracking-wider">Em Andamento</div>
+      <div class="text-xl font-medium text-blue-700 mt-1">{{ funnel_metrics.active_count }}</div>
+      <div class="text-[11px] text-[#6B7280] font-mono mt-0.5">R$ {{ funnel_metrics.active_value }}</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-3.5">
+      <div class="text-[11px] font-medium text-[#166534] uppercase tracking-wider">Ganhas / Convertidas</div>
+      <div class="text-xl font-medium text-[#166534] mt-1">{{ funnel_metrics.won_count }}</div>
+      <div class="text-[11px] text-[#6B7280] font-mono mt-0.5">R$ {{ funnel_metrics.won_value }}</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-3.5">
+      <div class="text-[11px] font-medium text-[#D64545] uppercase tracking-wider">Perdidas</div>
+      <div class="text-xl font-medium text-[#D64545] mt-1">{{ funnel_metrics.lost_count }}</div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Encerradas s/ êxito</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-3.5 col-span-2 lg:col-span-1">
+      <div class="text-[11px] font-medium text-[#0E0E0E] uppercase tracking-wider">Taxa de Conversão</div>
+      <div class="text-xl font-medium text-[#0E0E0E] mt-1 font-mono">{{ funnel_metrics.win_rate }}%</div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Base ganhas vs. fechadas</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Filters Bar -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-3">
+    <form method="get" class="flex flex-col sm:flex-row items-center gap-3">
+      {% if active_pipeline %}
+      <input type="hidden" name="pipeline" value="{{ active_pipeline.pk }}">
+      {% endif %}
+
+      <div class="relative flex-1 w-full">
+        <iconify-icon icon="solar:magnifer-linear" class="absolute left-3 top-1/2 -translate-y-1/2 text-[#6B7280] text-sm"></iconify-icon>
+        <input type="text" name="q" value="{{ query }}" placeholder="Filtrar por título, cliente ou observações..."
+          class="w-full pl-9 pr-3 py-1.5 bg-[#F9FAFB] border border-black/10 rounded-[8px] text-xs text-[#0E0E0E] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#166534] transition-all">
+      </div>
+
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <select name="status" class="px-2.5 py-1.5 bg-[#F9FAFB] border border-black/10 rounded-[8px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Status (Todos)</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <button type="submit" class="px-3.5 py-1.5 bg-[#0E0E0E] hover:bg-black/80 text-white rounded-[8px] text-xs font-medium transition-colors">
+          Filtrar
+        </button>
+
+        {% if query or current_status %}
+        <a href="{% url 'crm:kanban' %}{% if active_pipeline %}?pipeline={{ active_pipeline.pk }}{% endif %}" class="px-2 py-1.5 text-xs text-[#6B7280] hover:text-[#0E0E0E]">
+          Limpar
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Kanban Board Columns Container -->
+  <div class="overflow-x-auto pb-6">
+    <div class="flex gap-4 min-w-[1000px] items-start">
+      {% for stage in stages %}
+      <div class="kanban-column w-72 flex-shrink-0 bg-[#F4F4F4] rounded-[14px] p-3 border border-black/5 flex flex-col max-h-[78vh]"
+           data-stage-id="{{ stage.id }}"
+           ondragover="handleDragOver(event)"
+           ondragleave="handleDragLeave(event)"
+           ondrop="handleDrop(event, {{ stage.id }})">
+        
+        <!-- Column Header -->
+        <div class="flex items-center justify-between pb-2.5 mb-2 border-b border-black/5">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full flex-shrink-0" style="background-color: {{ stage.color }};"></span>
+            <h3 class="text-xs font-semibold text-[#0E0E0E] truncate max-w-[140px]" title="{{ stage.name }}">
+              {{ stage.name }}
+            </h3>
+            <span class="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded-full bg-white text-[#0E0E0E] border border-black/5">
+              {{ stage.negotiations_list|length }}
+            </span>
+          </div>
+
+          <div class="text-[11px] font-mono font-medium text-[#6B7280]">
+            R$ {{ stage.total_value_sum }}
+          </div>
+        </div>
+
+        <!-- Cards List -->
+        <div class="kanban-cards space-y-2.5 overflow-y-auto flex-1 pr-1" id="stage-cards-{{ stage.id }}">
+          {% for neg in stage.negotiations_list %}
+          <div class="kanban-card bg-white rounded-[10px] card-border p-3 shadow-xs hover:shadow-md transition-all cursor-grab active:cursor-grabbing space-y-2"
+               id="card-{{ neg.id }}"
+               data-neg-id="{{ neg.id }}"
+               data-producer-id="{{ neg.producer_id|default:'' }}"
+               draggable="true"
+               ondragstart="handleDragStart(event, {{ neg.id }})">
+            
+            <div class="flex items-start justify-between gap-2">
+              <a href="{% url 'crm:negotiation_detail' neg.pk %}" class="text-xs font-semibold text-[#0E0E0E] hover:text-[#166534] transition-colors line-clamp-2">
+                {{ neg.title }}
+              </a>
+              {% if neg.status == 'WON' %}
+              <span class="inline-flex text-[10px] font-medium text-[#166534] bg-emerald-50 px-1.5 py-0.5 rounded">Ganha</span>
+              {% elif neg.status == 'LOST' %}
+              <span class="inline-flex text-[10px] font-medium text-[#D64545] bg-red-50 px-1.5 py-0.5 rounded">Perdida</span>
+              {% endif %}
+            </div>
+
+            <div class="text-[11px] text-[#6B7280] truncate flex items-center gap-1">
+              <iconify-icon icon="solar:user-linear" class="text-xs"></iconify-icon>
+              <span>{{ neg.client.name }}</span>
+            </div>
+
+            <div class="pt-2 border-t border-black/5 flex items-center justify-between text-xs">
+              <span class="font-mono font-medium text-[#0E0E0E]">
+                R$ {{ neg.value_amount }}
+              </span>
+
+              <div class="flex items-center gap-1">
+                {% if neg.producer %}
+                <span class="w-5 h-5 rounded-full bg-black/5 flex items-center justify-center text-[10px] font-bold text-[#0E0E0E]" title="Responsável: {{ neg.producer.get_full_name|default:neg.producer.email }}">
+                  {{ neg.producer.first_name|default:neg.producer.email|slice:":1"|upper }}
+                </span>
+                {% endif %}
+
+                <!-- Fallback move buttons for accessibility -->
+                <div class="relative group">
+                  <button type="button" class="p-1 rounded text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5" title="Mover">
+                    <iconify-icon icon="solar:menu-dots-bold" class="text-xs"></iconify-icon>
+                  </button>
+                  <div class="hidden group-hover:block absolute right-0 bottom-full mb-1 w-40 bg-white rounded-[8px] shadow-lg border border-black/10 py-1 z-30">
+                    <div class="text-[10px] font-semibold text-[#6B7280] px-2.5 py-1 uppercase">Mover para:</div>
+                    {% for target_st in stages %}
+                    {% if target_st.id != stage.id %}
+                    <button type="button" onclick="moveNegotiationAjax({{ neg.id }}, {{ target_st.id }})" class="w-full text-left px-2.5 py-1 text-xs hover:bg-black/5 text-[#0E0E0E] flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full" style="background-color: {{ target_st.color }};"></span>
+                      <span class="truncate">{{ target_st.name }}</span>
+                    </button>
+                    {% endif %}
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {% if neg.expected_close_date %}
+            <div class="text-[10px] text-[#6B7280] flex items-center gap-1 pt-0.5">
+              <iconify-icon icon="solar:calendar-linear"></iconify-icon>
+              <span>Previsão: {{ neg.expected_close_date|date:"d/m/Y" }}</span>
+            </div>
+            {% endif %}
+          </div>
+          {% empty %}
+          <div class="empty-placeholder py-8 text-center text-[#9CA3AF] text-xs">
+            Nenhuma oportunidade
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="text-center py-12 text-[#6B7280] w-full">
+        Nenhuma etapa configurada para este pipeline.
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- CSRF Token for Drag & Drop AJAX -->
+{% csrf_token %}
+
+<script>
+  let draggedNegId = null;
+
+  function handleDragStart(e, negId) {
+    draggedNegId = negId;
+    e.dataTransfer.setData('text/plain', negId);
+    e.dataTransfer.effectAllowed = 'move';
+  }
+
+  function handleDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    const column = e.currentTarget;
+    column.classList.add('bg-emerald-50/50', 'border-dashed', 'border-[#166534]');
+  }
+
+  function handleDragLeave(e) {
+    const column = e.currentTarget;
+    column.classList.remove('bg-emerald-50/50', 'border-dashed', 'border-[#166534]');
+  }
+
+  function handleDrop(e, targetStageId) {
+    e.preventDefault();
+    const column = e.currentTarget;
+    column.classList.remove('bg-emerald-50/50', 'border-dashed', 'border-[#166534]');
+
+    const negId = e.dataTransfer.getData('text/plain') || draggedNegId;
+    if (negId && targetStageId) {
+      moveNegotiationAjax(negId, targetStageId);
+    }
+  }
+
+  function moveNegotiationAjax(negId, targetStageId) {
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const cardEl = document.getElementById(`card-${negId}`);
+
+    fetch(`/crm/negotiations/${negId}/move/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-CSRFToken': csrfToken,
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: `stage_id=${targetStageId}`
+    })
+    .then(res => {
+      if (!res.ok) {
+        return res.json().then(err => { throw new Error(err.error || 'Erro na movimentação'); });
+      }
+      return res.json();
+    })
+    .then(data => {
+      // Reload page to preserve clean funnel KPIs, sums, and status updates
+      window.location.reload();
+    })
+    .catch(err => {
+      alert(err.message || 'Erro ao movimentar a negociação.');
+    });
+  }
+</script>
+{% endblock %}
