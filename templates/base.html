@@ -101,6 +101,11 @@
           <a href="{% url 'insurance:renewal_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'renewals' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
             Renovações
           </a>
+          {% if not tenant_membership.is_operational or user.is_superuser %}
+          <a href="{% url 'commissions:commission_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'commissions' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
+            Comissões
+          </a>
+          {% endif %}
           <a href="{% url 'clients:client_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'clients' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
             Clientes
           </a>

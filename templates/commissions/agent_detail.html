@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ agent.name }} — Agente Parceiro — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+  <div>
+    <a href="{% url 'commissions:agent_list' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+      <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+      <span>Voltar aos Agentes</span>
+    </a>
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">{{ agent.name }}</h1>
+        {% if agent.is_active %}
+        <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-medium bg-emerald-50 text-emerald-700">Ativo</span>
+        {% else %}
+        <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-medium bg-red-50 text-red-700">Inativo</span>
+        {% endif %}
+      </div>
+      <a href="{% url 'commissions:agent_update' agent.pk %}" class="px-3.5 py-2 bg-white border border-black/10 hover:bg-black/5 text-[#0E0E0E] rounded-[10px] text-xs font-medium">
+        Editar Agente
+      </a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3 text-xs">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-[#0E0E0E] pb-2 border-b border-black/5">
+        Informações Cadastrais
+      </h2>
+      <div><span class="text-[#6B7280]">Tipo:</span> <span class="text-[#0E0E0E] ml-1">{{ agent.get_person_type_display }}</span></div>
+      <div><span class="text-[#6B7280]">CPF / CNPJ:</span> <span class="font-mono text-[#0E0E0E] ml-1">{{ agent.tax_id }}</span></div>
+      <div><span class="text-[#6B7280]">E-mail:</span> <span class="text-[#0E0E0E] ml-1">{{ agent.email|default:"Não informado" }}</span></div>
+      <div><span class="text-[#6B7280]">Telefone:</span> <span class="text-[#0E0E0E] ml-1">{{ agent.phone|default:"Não informado" }}</span></div>
+      {% if agent.user %}
+      <div><span class="text-[#6B7280]">Usuário Vinculado:</span> <span class="text-[#0E0E0E] ml-1 font-medium">{{ agent.user.email }}</span></div>
+      {% endif %}
+    </div>
+
+    <!-- Producers Subordinated -->
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-[#0E0E0E] pb-2 border-b border-black/5 flex items-center justify-between">
+        <span>Produtores Subordinados</span>
+        <span class="text-xs text-[#6B7280] font-mono">{{ producers|length }}</span>
+      </h2>
+      <div class="space-y-2">
+        {% for p in producers %}
+        <div class="flex items-center justify-between p-2.5 rounded-[8px] bg-[#F9FAFB] border border-black/5 text-xs">
+          <div>
+            <a href="{% url 'commissions:producer_detail' p.pk %}" class="font-medium text-[#0E0E0E] hover:text-[#166534] hover:underline">
+              {{ p.name }}
+            </a>
+            <span class="block text-[11px] font-mono text-[#6B7280]">{{ p.tax_id }}</span>
+          </div>
+          <span class="text-[#6B7280] font-mono">{{ p.commissions.count }} comissões</span>
+        </div>
+        {% empty %}
+        <p class="text-xs text-[#6B7280] italic">Nenhum produtor vinculado a este agente.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Settlements -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+    <h2 class="text-sm font-semibold uppercase tracking-wider text-[#0E0E0E] pb-2 border-b border-black/5">
+      Histórico de Repasses Recentes
+    </h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b border-black/5 text-[#6B7280]">
+            <th class="py-2.5 px-3">Apólice</th>
+            <th class="py-2.5 px-3 text-right">Base</th>
+            <th class="py-2.5 px-3 text-center">%</th>
+            <th class="py-2.5 px-3 text-right">Valor Repasse</th>
+            <th class="py-2.5 px-3 text-center">Status</th>
+            <th class="py-2.5 px-3 text-right">Data</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for s in settlements %}
+          <tr>
+            <td class="py-2.5 px-3 font-mono">#{{ s.commission.policy.policy_number }}</td>
+            <td class="py-2.5 px-3 text-right font-mono">R$ {{ s.basis_amount }}</td>
+            <td class="py-2.5 px-3 text-center font-mono">{{ s.percentage }}%</td>
+            <td class="py-2.5 px-3 text-right font-mono font-medium text-[#0E0E0E]">R$ {{ s.settlement_amount }}</td>
+            <td class="py-2.5 px-3 text-center">{{ s.get_status_display }}</td>
+            <td class="py-2.5 px-3 text-right text-[#6B7280]">{{ s.created_at|date:"d/m/Y" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="py-4 text-center text-[#6B7280]">Nenhum repasse registrado.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

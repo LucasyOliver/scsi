@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ producer.name }} — Produtor — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+  <div>
+    <a href="{% url 'commissions:producer_list' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+      <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+      <span>Voltar aos Produtores</span>
+    </a>
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">{{ producer.name }}</h1>
+        {% if producer.is_active %}
+        <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-medium bg-emerald-50 text-emerald-700">Ativo</span>
+        {% else %}
+        <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-medium bg-red-50 text-red-700">Inativo</span>
+        {% endif %}
+      </div>
+      <a href="{% url 'commissions:producer_update' producer.pk %}" class="px-3.5 py-2 bg-white border border-black/10 hover:bg-black/5 text-[#0E0E0E] rounded-[10px] text-xs font-medium">
+        Editar Produtor
+      </a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3 text-xs">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-[#0E0E0E] pb-2 border-b border-black/5">
+        Informações Profissionais
+      </h2>
+      <div><span class="text-[#6B7280]">CPF / CNPJ:</span> <span class="font-mono text-[#0E0E0E] ml-1">{{ producer.tax_id }}</span></div>
+      <div><span class="text-[#6B7280]">E-mail:</span> <span class="text-[#0E0E0E] ml-1">{{ producer.email|default:"Não informado" }}</span></div>
+      <div><span class="text-[#6B7280]">Telefone:</span> <span class="text-[#0E0E0E] ml-1">{{ producer.phone|default:"Não informado" }}</span></div>
+      <div>
+        <span class="text-[#6B7280]">Agente Supervisor:</span>
+        {% if producer.agent %}
+        <a href="{% url 'commissions:agent_detail' producer.agent.pk %}" class="text-[#166534] hover:underline font-medium ml-1">
+          {{ producer.agent.name }}
+        </a>
+        {% else %}
+        <span class="text-[#0E0E0E] ml-1">Vinculado diretamente à corretora</span>
+        {% endif %}
+      </div>
+      {% if producer.user %}
+      <div><span class="text-[#6B7280]">Usuário do Sistema:</span> <span class="text-[#0E0E0E] ml-1 font-medium">{{ producer.user.email }}</span></div>
+      {% endif %}
+    </div>
+
+    <!-- Specific Rules -->
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-[#0E0E0E] pb-2 border-b border-black/5">
+        Regras Customizadas de Repasse
+      </h2>
+      <div class="space-y-2">
+        {% for r in rules %}
+        <div class="p-2.5 rounded-[8px] bg-[#F9FAFB] border border-black/5 text-xs flex items-center justify-between">
+          <div>
+            <div class="font-medium text-[#0E0E0E]">{{ r.name }}</div>
+            <span class="text-[11px] text-[#6B7280]">{{ r.get_base_type_display }}</span>
+          </div>
+          <span class="font-mono font-medium text-[#166534]">{{ r.percentage }}%</span>
+        </div>
+        {% empty %}
+        <p class="text-xs text-[#6B7280] italic">Nenhuma regra específica (aplica-se a regra geral ou percentual padrão de 50%).</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Settlements -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+    <div class="flex items-center justify-between pb-2 border-b border-black/5">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-[#0E0E0E]">
+        Repasses Financeiros Recentes
+      </h2>
+      <a href="{% url 'commissions:settlement_list' %}?producer={{ producer.pk }}" class="text-xs text-[#166534] hover:underline font-medium">
+        Ver Todos
+      </a>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b border-black/5 text-[#6B7280]">
+            <th class="py-2.5 px-3">Apólice</th>
+            <th class="py-2.5 px-3 text-right">Base</th>
+            <th class="py-2.5 px-3 text-center">%</th>
+            <th class="py-2.5 px-3 text-right">Valor Repasse</th>
+            <th class="py-2.5 px-3 text-center">Status</th>
+            <th class="py-2.5 px-3 text-right">Ação</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for s in settlements %}
+          <tr>
+            <td class="py-2.5 px-3 font-mono">#{{ s.commission.policy.policy_number }}</td>
+            <td class="py-2.5 px-3 text-right font-mono">R$ {{ s.basis_amount }}</td>
+            <td class="py-2.5 px-3 text-center font-mono">{{ s.percentage }}%</td>
+            <td class="py-2.5 px-3 text-right font-mono font-medium text-[#0E0E0E]">R$ {{ s.settlement_amount }}</td>
+            <td class="py-2.5 px-3 text-center">{{ s.get_status_display }}</td>
+            <td class="py-2.5 px-3 text-right">
+              <a href="{% url 'commissions:settlement_detail' s.pk %}" class="text-[#166534] hover:underline font-medium">Ver</a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="py-4 text-center text-[#6B7280]">Nenhum repasse registrado para este produtor.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

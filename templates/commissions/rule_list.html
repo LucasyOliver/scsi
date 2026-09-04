@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}Regras de Comissão — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Regras de Comissões & Repasses</h1>
+      <p class="text-sm text-[#6B7280] mt-1">Configuração de taxas por seguradora, ramo, produtor e agente (RF-18, RF-19).</p>
+    </div>
+
+    {% if tenant_membership.is_admin or user.is_superuser %}
+    <div class="flex items-center gap-2">
+      <a href="{% url 'commissions:rule_create' %}" class="inline-flex items-center gap-2 bg-[#166534] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#14532d] transition-colors shadow-sm">
+        <iconify-icon icon="solar:add-circle-linear" class="text-base"></iconify-icon>
+        <span>Nova Regra</span>
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  {% include 'commissions/_nav_tabs.html' %}
+
+  <!-- Rules Table -->
+  <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b border-black/5 bg-[#F9FAFB] text-[#6B7280]">
+            <th class="py-3 px-4 font-medium uppercase tracking-wider w-16">Prio</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider">Nome da Regra</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider">Seguradora</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider">Ramo</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider">Destinatário</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider">Base</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider text-center">% Alíquota</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider text-center">Status</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for r in rules %}
+          <tr class="hover:bg-black/[0.02] transition-colors">
+            <td class="py-3.5 px-4 font-mono font-medium text-[#0E0E0E]">
+              #{{ r.priority }}
+            </td>
+            <td class="py-3.5 px-4 font-medium text-[#0E0E0E]">
+              {{ r.name }}
+            </td>
+            <td class="py-3.5 px-4 text-[#6B7280]">
+              {{ r.insurer.name|default:"Todas" }}
+            </td>
+            <td class="py-3.5 px-4 text-[#6B7280]">
+              {{ r.branch.name|default:"Todos" }}
+            </td>
+            <td class="py-3.5 px-4 text-[#0E0E0E]">
+              {% if r.producer %}
+              <span class="inline-flex items-center gap-1 text-[#166534] font-medium">
+                <iconify-icon icon="solar:user-linear"></iconify-icon>
+                <span>Produtor: {{ r.producer.name }}</span>
+              </span>
+              {% elif r.agent %}
+              <span class="inline-flex items-center gap-1 text-blue-700 font-medium">
+                <iconify-icon icon="solar:users-group-rounded-linear"></iconify-icon>
+                <span>Agente: {{ r.agent.name }}</span>
+              </span>
+              {% else %}
+              <span class="text-[#6B7280]">Corretora (Geral)</span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4 text-[#6B7280]">
+              {{ r.get_base_type_display }}
+            </td>
+            <td class="py-3.5 px-4 text-center font-mono font-medium text-[#166534]">
+              {{ r.percentage }}%
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              {% if r.is_active %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-medium bg-emerald-50 text-emerald-700">
+                Ativa
+              </span>
+              {% else %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-medium bg-red-50 text-red-700">
+                Inativa
+              </span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4 text-right space-x-2">
+              <a href="{% url 'commissions:rule_update' r.pk %}" class="text-[#6B7280] hover:text-[#0E0E0E]">
+                Editar
+              </a>
+              {% if tenant_membership.is_manager or user.is_superuser %}
+              <a href="{% url 'commissions:rule_delete' r.pk %}" class="text-[#D64545] hover:underline">
+                Excluir
+              </a>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="9" class="py-10 text-center text-[#6B7280]">
+              Nenhuma regra de comissão cadastrada. Taxas padrão de mercado (15% corretora e 50% repasse) serão aplicadas automaticamente.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

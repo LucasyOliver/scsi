@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Apurar Comissão — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+  <div>
+    <a href="{% url 'commissions:commission_list' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+      <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+      <span>Voltar</span>
+    </a>
+    <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">
+      Apurar Comissão & Gerar Repasses
+    </h1>
+    <p class="text-sm text-[#6B7280] mt-1">
+      Selecione uma apólice para aplicar as regras de comissionamento vigentes e calcular automaticamente os repasses devidos.
+    </p>
+  </div>
+
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
+    <form method="post" novalidate class="space-y-5">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="p-3.5 rounded-[10px] bg-[#D64545]/10 border border-[#D64545]/20 text-[#D64545] text-xs font-medium space-y-1">
+        {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div>
+        <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Apólice de Seguro *</label>
+        {{ form.policy }}
+        {% if form.policy.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.policy.errors.0 }}</p>{% endif %}
+        <p class="text-[11px] text-[#6B7280] mt-1">Apólice emitida onde incide a comissão da seguradora.</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Produtor Responsável (Opcional)</label>
+          {{ form.producer }}
+          {% if form.producer.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.producer.errors.0 }}</p>{% endif %}
+          <p class="text-[11px] text-[#6B7280] mt-1">Receberá repasse conforme regra ou percentual padrão.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Agente Supervisor (Opcional)</label>
+          {{ form.agent }}
+          {% if form.agent.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.agent.errors.0 }}</p>{% endif %}
+          <p class="text-[11px] text-[#6B7280] mt-1">Parceiro comercial supervisor da rede.</p>
+        </div>
+      </div>
+
+      <div class="pt-2 border-t border-black/5">
+        <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Percentual Manual da Corretora (%)</label>
+        {{ form.custom_percentage }}
+        {% if form.custom_percentage.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.custom_percentage.errors.0 }}</p>{% endif %}
+        <p class="text-[11px] text-[#6B7280] mt-1">Deixe em branco para aplicar automaticamente as regras configuradas na corretora.</p>
+      </div>
+
+      <div class="flex items-center gap-2 pt-2">
+        {{ form.overwrite }}
+        <label for="{{ form.overwrite.id_for_label }}" class="text-xs font-medium text-[#0E0E0E] cursor-pointer">
+          Sobrescrever comissão anterior se já existir apuração para esta apólice
+        </label>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-4 border-t border-black/5">
+        <a href="{% url 'commissions:commission_list' %}" class="px-4 py-2.5 rounded-[10px] text-xs font-medium text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 transition-colors">
+          Cancelar
+        </a>
+        <button type="submit" class="bg-[#166534] text-white text-xs font-medium px-5 py-2.5 rounded-[10px] hover:bg-[#14532d] transition-colors shadow-sm flex items-center gap-1.5">
+          <iconify-icon icon="solar:calculator-minimalistic-linear" class="text-base"></iconify-icon>
+          <span>Calcular & Gerar Repasses</span>
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

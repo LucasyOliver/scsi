@@ -1,0 +1,34 @@
+<!-- Commissions Domain Secondary Navigation Bar -->
+<div class="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 pb-3">
+  <div class="flex flex-wrap items-center gap-1.5">
+    <a href="{% url 'commissions:commission_list' %}" class="px-3.5 py-1.5 rounded-[8px] text-xs font-medium transition-all {% if request.resolver_match.url_name == 'commission_list' or request.resolver_match.url_name == 'commission_detail' %}bg-[#0E0E0E] text-white shadow-sm{% else %}text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5{% endif %}">
+      Comissões
+    </a>
+    <a href="{% url 'commissions:settlement_list' %}" class="px-3.5 py-1.5 rounded-[8px] text-xs font-medium transition-all {% if 'settlement' in request.resolver_match.url_name %}bg-[#0E0E0E] text-white shadow-sm{% else %}text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5{% endif %}">
+      Repasses
+    </a>
+    {% if tenant_membership.is_admin or tenant_membership.is_manager or user.is_superuser %}
+    <a href="{% url 'commissions:producer_list' %}" class="px-3.5 py-1.5 rounded-[8px] text-xs font-medium transition-all {% if 'producer' in request.resolver_match.url_name %}bg-[#0E0E0E] text-white shadow-sm{% else %}text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5{% endif %}">
+      Produtores
+    </a>
+    <a href="{% url 'commissions:agent_list' %}" class="px-3.5 py-1.5 rounded-[8px] text-xs font-medium transition-all {% if 'agent' in request.resolver_match.url_name %}bg-[#0E0E0E] text-white shadow-sm{% else %}text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5{% endif %}">
+      Agentes
+    </a>
+    <a href="{% url 'commissions:rule_list' %}" class="px-3.5 py-1.5 rounded-[8px] text-xs font-medium transition-all {% if 'rule' in request.resolver_match.url_name %}bg-[#0E0E0E] text-white shadow-sm{% else %}text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5{% endif %}">
+      Regras de Comissão
+    </a>
+    {% endif %}
+    <a href="{% url 'commissions:report' %}" class="px-3.5 py-1.5 rounded-[8px] text-xs font-medium transition-all {% if 'report' in request.resolver_match.url_name %}bg-[#0E0E0E] text-white shadow-sm{% else %}text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5{% endif %}">
+      Relatórios Comerciais
+    </a>
+  </div>
+
+  <div class="flex items-center gap-2">
+    {% if tenant_membership.is_manager or tenant_membership.is_admin or user.is_superuser %}
+    <a href="{% url 'commissions:commission_calculate' %}" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#166534] hover:bg-[#14532d] text-white rounded-[8px] text-xs font-medium shadow-sm transition-colors">
+      <iconify-icon icon="solar:calculator-minimalistic-linear" class="text-sm"></iconify-icon>
+      <span>Apurar / Calcular</span>
+    </a>
+    {% endif %}
+  </div>
+</div>

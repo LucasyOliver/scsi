@@ -123,7 +123,7 @@
       Módulos Operacionais da Corretora
     </h2>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="p-4 rounded-[10px] border border-black/5 bg-[#F7F7F5] flex items-start gap-3">
         <div class="w-10 h-10 rounded-[8px] bg-[#166534]/10 text-[#166534] flex items-center justify-center flex-shrink-0">
           <iconify-icon icon="solar:kanban-linear" class="text-xl"></iconify-icon>
@@ -140,17 +140,15 @@
 
       <div class="p-4 rounded-[10px] border border-black/5 bg-[#F7F7F5] flex items-start gap-3">
         <div class="w-10 h-10 rounded-[8px] bg-[#166534]/10 text-[#166534] flex items-center justify-center flex-shrink-0">
-          <iconify-icon icon="solar:shield-user-linear" class="text-xl"></iconify-icon>
+          <iconify-icon icon="solar:wallet-money-linear" class="text-xl"></iconify-icon>
         </div>
         <div>
-          <h3 class="text-sm font-medium text-[#0E0E0E]">Gestão de Usuários e Acessos</h3>
-          <p class="text-xs text-[#6B7280] mt-1">Controle de papéis: Proprietário, Gerente, Administrador, Agente, Produtor e Operacional.</p>
-          {% if membership.is_admin or user.is_superuser %}
-          <a href="{% url 'tenants:user_list' %}" class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium hover:underline mt-2">
-            <span>Acessar Equipe</span>
+          <h3 class="text-sm font-medium text-[#0E0E0E]">Comissões & Repasses</h3>
+          <p class="text-xs text-[#6B7280] mt-1">R$ {{ total_commission_amount }} em comissões apuradas. {{ pending_settlements_count }} repasse{{ pending_settlements_count|pluralize:"s" }} pendente{{ pending_settlements_count|pluralize:"s" }}.</p>
+          <a href="{% url 'commissions:commission_list' %}" class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium hover:underline mt-2">
+            <span>Acessar Financeiro</span>
             <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
           </a>
-          {% endif %}
         </div>
       </div>
 
@@ -165,6 +163,22 @@
             <span>Ver Sinistros</span>
             <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
           </a>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-[10px] border border-black/5 bg-[#F7F7F5] flex items-start gap-3">
+        <div class="w-10 h-10 rounded-[8px] bg-[#166534]/10 text-[#166534] flex items-center justify-center flex-shrink-0">
+          <iconify-icon icon="solar:shield-user-linear" class="text-xl"></iconify-icon>
+        </div>
+        <div>
+          <h3 class="text-sm font-medium text-[#0E0E0E]">Gestão de Acessos</h3>
+          <p class="text-xs text-[#6B7280] mt-1">Controle de papéis: Proprietário, Gerente, Administrador, Agente e Produtor.</p>
+          {% if membership.is_admin or user.is_superuser %}
+          <a href="{% url 'tenants:user_list' %}" class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium hover:underline mt-2">
+            <span>Acessar Equipe</span>
+            <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+          </a>
+          {% endif %}
         </div>
       </div>
     </div>

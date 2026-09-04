@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object.pk %}Editar {{ object.name }}{% else %}Nova Regra de Comissão{% endif %} — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+  <div>
+    <a href="{% url 'commissions:rule_list' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+      <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+      <span>Voltar</span>
+    </a>
+    <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">
+      {% if object.pk %}Editar Regra de Comissão{% else %}Nova Regra de Comissionamento{% endif %}
+    </h1>
+    <p class="text-sm text-[#6B7280] mt-1">
+      Configure percentuais de faturamento para a corretora ou taxas de repasse para a rede comercial.
+    </p>
+  </div>
+
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
+    <form method="post" novalidate class="space-y-5">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="p-3.5 rounded-[10px] bg-[#D64545]/10 border border-[#D64545]/20 text-[#D64545] text-xs font-medium space-y-1">
+        {% for error in form.non_field_errors %}
+        <p>{{ error }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div>
+        <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Nome Identificador da Regra *</label>
+        {{ form.name }}
+        {% if form.name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.name.errors.0 }}</p>{% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Seguradora (Opcional)</label>
+          {{ form.insurer }}
+          {% if form.insurer.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.insurer.errors.0 }}</p>{% endif %}
+          <p class="text-[11px] text-[#6B7280] mt-1">Deixe vazio para aplicar a todas as seguradoras.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Ramo de Seguro (Opcional)</label>
+          {{ form.branch }}
+          {% if form.branch.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.branch.errors.0 }}</p>{% endif %}
+          <p class="text-[11px] text-[#6B7280] mt-1">Deixe vazio para aplicar a todos os ramos.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Produtor Específico (Opcional)</label>
+          {{ form.producer }}
+          {% if form.producer.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.producer.errors.0 }}</p>{% endif %}
+          <p class="text-[11px] text-[#6B7280] mt-1">Para taxas exclusivas de repasse ao produtor.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Agente Específico (Opcional)</label>
+          {{ form.agent }}
+          {% if form.agent.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.agent.errors.0 }}</p>{% endif %}
+          <p class="text-[11px] text-[#6B7280] mt-1">Para taxa de supervisão ou repasse ao agente.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-black/5">
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Base de Cálculo *</label>
+          {{ form.base_type }}
+          {% if form.base_type.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.base_type.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Alíquota / % *</label>
+          {{ form.percentage }}
+          {% if form.percentage.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.percentage.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Prioridade</label>
+          {{ form.priority }}
+          {% if form.priority.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.priority.errors.0 }}</p>{% endif %}
+          <p class="text-[11px] text-[#6B7280] mt-1">Maior valor tem precedência.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Vigência Inicial</label>
+          {{ form.valid_from }}
+          {% if form.valid_from.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.valid_from.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Vigência Final</label>
+          {{ form.valid_until }}
+          {% if form.valid_until.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.valid_until.errors.0 }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-2">
+        {{ form.is_active }}
+        <label for="{{ form.is_active.id_for_label }}" class="text-xs font-medium text-[#0E0E0E] cursor-pointer">
+          Regra ativa para cálculos automáticos
+        </label>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-4 border-t border-black/5">
+        <a href="{% url 'commissions:rule_list' %}" class="px-4 py-2.5 rounded-[10px] text-xs font-medium text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 transition-colors">
+          Cancelar
+        </a>
+        <button type="submit" class="bg-[#166534] text-white text-xs font-medium px-5 py-2.5 rounded-[10px] hover:bg-[#14532d] transition-colors shadow-sm">
+          {% if object.pk %}Salvar Alterações{% else %}Criar Regra{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

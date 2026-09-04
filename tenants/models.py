@@ -193,3 +193,7 @@ class TenantMembership(TimeStampedModel):
     @property
     def is_producer_or_agent(self):
         return self.role in [TenantMembershipRole.PRODUCER, TenantMembershipRole.AGENT]
+
+    @property
+    def is_operational(self):
+        return self.role == TenantMembershipRole.OPERATIONAL

@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}Relatório Comercial de Comissões — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Relatórios Comerciais & Comissões</h1>
+      <p class="text-sm text-[#6B7280] mt-1">
+        Consolidação analítica de produção, comissões recebidas, repasses da rede e retenção líquida da corretora (RF-18, RF-19, RF-22).
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="{% url 'commissions:report_export_csv' %}" class="inline-flex items-center gap-2 bg-[#0E0E0E] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-black/80 transition-colors shadow-sm">
+        <iconify-icon icon="solar:export-linear" class="text-base"></iconify-icon>
+        <span>Exportar Extrato CSV</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  {% include 'commissions/_nav_tabs.html' %}
+
+  <!-- Filter Bar -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-5">
+    <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+      <div>
+        <label class="block text-[11px] font-medium text-[#6B7280] uppercase tracking-wider mb-1">Data Inicial</label>
+        {{ filter_form.start_date }}
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-medium text-[#6B7280] uppercase tracking-wider mb-1">Data Final</label>
+        {{ filter_form.end_date }}
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-medium text-[#6B7280] uppercase tracking-wider mb-1">Produtor</label>
+        {{ filter_form.producer }}
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-medium text-[#6B7280] uppercase tracking-wider mb-1">Agente</label>
+        {{ filter_form.agent }}
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="submit" class="w-full bg-[#166534] hover:bg-[#14532d] text-white text-xs font-medium py-2.5 px-4 rounded-[10px] transition-colors shadow-sm flex items-center justify-center gap-1.5">
+          <iconify-icon icon="solar:filter-linear"></iconify-icon>
+          <span>Atualizar Relatório</span>
+        </button>
+        <a href="{% url 'commissions:report' %}" class="p-2.5 text-[#6B7280] hover:text-[#0E0E0E] bg-black/5 hover:bg-black/10 rounded-[10px]" title="Limpar Filtros">
+          <iconify-icon icon="solar:restart-linear"></iconify-icon>
+        </a>
+      </div>
+    </form>
+  </div>
+
+  <!-- KPI Executive Summary Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-[11px] font-medium text-[#6B7280] uppercase tracking-wider">Produção Total (Prêmio)</div>
+      <div class="text-xl font-medium font-mono text-[#0E0E0E] mt-1">
+        R$ {{ report.total_premium }}
+      </div>
+      <div class="text-[10px] text-[#6B7280] mt-0.5">{{ report.total_policies }} apólice{{ report.total_policies|pluralize:"s" }} faturada{{ report.total_policies|pluralize:"s" }}</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-[11px] font-medium text-[#166534] uppercase tracking-wider">Comissão da Corretora</div>
+      <div class="text-xl font-medium font-mono text-[#166534] mt-1">
+        R$ {{ report.total_commission }}
+      </div>
+      <div class="text-[10px] text-[#6B7280] mt-0.5">Receita bruta da seguradora</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-[11px] font-medium text-amber-700 uppercase tracking-wider">Total Repasses Devidos</div>
+      <div class="text-xl font-medium font-mono text-amber-700 mt-1">
+        R$ {{ report.total_settlements }}
+      </div>
+      <div class="text-[10px] text-[#6B7280] mt-0.5">Produtores e agentes</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-[11px] font-medium text-emerald-700 uppercase tracking-wider">Repasses Já Pagos</div>
+      <div class="text-xl font-medium font-mono text-emerald-700 mt-1">
+        R$ {{ report.paid_settlements }}
+      </div>
+      <div class="text-[10px] text-[#6B7280] mt-0.5">R$ {{ report.pending_settlements }} a liquidar</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-[11px] font-medium text-[#0E0E0E] uppercase tracking-wider">Margem Líquida Retida</div>
+      <div class="text-xl font-medium font-mono text-[#0E0E0E] mt-1">
+        R$ {{ report.net_brokerage_revenue }}
+      </div>
+      <div class="text-[10px] text-[#166534] font-medium mt-0.5">Retenção da corretora</div>
+    </div>
+  </div>
+
+  <!-- Producer Performance & Ranking Table -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-black/5">
+      <div>
+        <h2 class="text-base font-medium text-[#0E0E0E] flex items-center gap-2">
+          <iconify-icon icon="solar:cup-star-linear" class="text-amber-500 text-lg"></iconify-icon>
+          <span>Ranking Comercial de Produtores & Repasses</span>
+        </h2>
+        <p class="text-xs text-[#6B7280] mt-0.5">Performance por produtor: produção, comissão gerada e repasses a liquidar.</p>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b border-black/5 bg-[#F9FAFB] text-[#6B7280]">
+            <th class="py-3 px-4 font-medium uppercase tracking-wider w-12 text-center">Pos</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider">Produtor</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider text-center w-24">Apólices</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider text-right">Prêmio Emitido</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider text-right">Comissão Corretora</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider text-right">Repasse Total</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider text-right">Repasse Pago</th>
+            <th class="py-3 px-4 font-medium uppercase tracking-wider text-right">A Liquidar</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for p in report.producer_stats %}
+          <tr class="hover:bg-black/[0.02] transition-colors">
+            <td class="py-3 px-4 text-center font-mono font-medium text-[#6B7280]">
+              #{{ forloop.counter }}
+            </td>
+            <td class="py-3 px-4 font-medium text-[#0E0E0E]">
+              <a href="{% url 'commissions:producer_detail' p.producer.pk %}" class="hover:text-[#166534] hover:underline">
+                {{ p.producer.name }}
+              </a>
+              {% if p.producer.agent %}
+              <span class="block text-[10px] text-[#6B7280]">Agente: {{ p.producer.agent.name }}</span>
+              {% endif %}
+            </td>
+            <td class="py-3 px-4 text-center font-mono font-medium text-[#0E0E0E]">
+              {{ p.policies_count }}
+            </td>
+            <td class="py-3 px-4 text-right font-mono text-[#0E0E0E]">
+              R$ {{ p.total_premium }}
+            </td>
+            <td class="py-3 px-4 text-right font-mono font-medium text-[#166534]">
+              R$ {{ p.broker_commission }}
+            </td>
+            <td class="py-3 px-4 text-right font-mono font-medium text-[#0E0E0E]">
+              R$ {{ p.total_repasse }}
+            </td>
+            <td class="py-3 px-4 text-right font-mono text-emerald-700">
+              R$ {{ p.paid_repasse }}
+            </td>
+            <td class="py-3 px-4 text-right font-mono text-amber-700 font-medium">
+              R$ {{ p.pending_repasse }}
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="py-8 text-center text-[#6B7280]">
+              Nenhum dado comercial de produtores encontrado para o período informado.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

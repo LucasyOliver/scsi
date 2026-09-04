@@ -2403,15 +2403,15 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 7 — Agentes, produtores e comissões
 
-- [ ] Criar `Agent`.
-- [ ] Criar `Producer`.
-- [ ] Criar `CommissionRule`.
-- [ ] Criar `Commission`.
-- [ ] Criar `CommissionSettlement`.
-- [ ] Implementar cálculo.
-- [ ] Implementar aprovação.
-- [ ] Implementar histórico.
-- [ ] Implementar relatórios comerciais.
+- [X] Criar `Agent`.
+- [X] Criar `Producer`.
+- [X] Criar `CommissionRule`.
+- [X] Criar `Commission`.
+- [X] Criar `CommissionSettlement`.
+- [X] Implementar cálculo.
+- [X] Implementar aprovação.
+- [X] Implementar histórico.
+- [X] Implementar relatórios comerciais.
 
 ### Sprint 8 — Arquivos/media
 

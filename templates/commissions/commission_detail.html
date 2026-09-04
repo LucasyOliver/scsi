@@ -1,0 +1,232 @@
+{% extends 'base.html' %}
+
+{% block title %}Comissão Apólice #{{ commission.policy.policy_number }} — SCSI — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-6">
+  <!-- Top Navigation & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'commissions:commission_list' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+        <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+        <span>Voltar às Comissões</span>
+      </a>
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">
+          Comissão da Apólice #{{ commission.policy.policy_number }}
+        </h1>
+        {% if commission.status == 'RECEIVED' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-emerald-50 text-emerald-700">
+          Recebida da Seguradora
+        </span>
+        {% elif commission.status == 'CONFIRMED' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-blue-50 text-blue-700">
+          Confirmada
+        </span>
+        {% elif commission.status == 'CANCELLED' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-red-50 text-red-700">
+          Cancelada
+        </span>
+        {% else %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-amber-50 text-amber-700">
+          Pendente
+        </span>
+        {% endif %}
+      </div>
+      <p class="text-xs text-[#6B7280] mt-1 font-mono">
+        Apurada em: {{ commission.calculated_at|date:"d/m/Y H:i" }} &bull; Referência: {{ commission.rule_reference|default:"Padrão" }}
+      </p>
+    </div>
+
+    {% if tenant_membership.is_manager or tenant_membership.is_admin or user.is_superuser %}
+    <div class="flex items-center gap-2">
+      <a href="{% url 'commissions:commission_calculate' %}?policy={{ commission.policy.pk }}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-black/10 hover:bg-black/5 text-[#0E0E0E] rounded-[10px] text-xs font-medium transition-colors">
+        <iconify-icon icon="solar:restart-linear" class="text-base"></iconify-icon>
+        <span>Recalcular Comissão</span>
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Key Metrics Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Prêmio Base da Apólice</div>
+      <div class="text-xl font-medium font-mono text-[#0E0E0E] mt-1">
+        R$ {{ commission.source_amount }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Prêmio total faturado</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Percentual da Corretora</div>
+      <div class="text-xl font-medium font-mono text-[#166534] mt-1">
+        {{ commission.percentage }}%
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Taxa de comissão bruta</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Comissão da Corretora</div>
+      <div class="text-xl font-medium font-mono text-[#0E0E0E] mt-1">
+        R$ {{ commission.commission_amount }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Valor total devido/recebido</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Total de Repasses</div>
+      <div class="text-xl font-medium font-mono text-amber-600 mt-1">
+        {{ settlements|length }} repasse{{ settlements|length|pluralize:"s" }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Produtores e agentes</div>
+    </div>
+  </div>
+
+  <!-- Origin Policy Card -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-black/5">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-[#0E0E0E] flex items-center gap-2">
+        <iconify-icon icon="solar:shield-check-linear" class="text-[#166534] text-base"></iconify-icon>
+        <span>Dados da Apólice de Origem</span>
+      </h2>
+      <a href="{% url 'insurance:policy_detail' commission.policy.pk %}" class="text-xs text-[#166534] hover:underline font-medium flex items-center gap-1">
+        <span>Acessar Apólice #{{ commission.policy.policy_number }}</span>
+        <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+      <div>
+        <span class="text-[#6B7280] block">Cliente / Segurado:</span>
+        <strong class="text-[#0E0E0E] font-medium">{{ commission.policy.client.name }}</strong>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Seguradora:</span>
+        <strong class="text-[#0E0E0E] font-medium">{{ commission.policy.insurer.name }}</strong>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Ramo de Seguro:</span>
+        <strong class="text-[#0E0E0E] font-medium">{{ commission.policy.branch.name }}</strong>
+      </div>
+      <div>
+        <span class="text-[#6B7280] block">Vigência:</span>
+        <strong class="text-[#0E0E0E] font-medium">{{ commission.policy.start_date|date:"d/m/Y" }} a {{ commission.policy.end_date|date:"d/m/Y" }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settlements (Repasses) Section -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-black/5">
+      <div>
+        <h2 class="text-base font-medium text-[#0E0E0E] flex items-center gap-2">
+          <iconify-icon icon="solar:wallet-money-linear" class="text-[#166534] text-lg"></iconify-icon>
+          <span>Repasses de Comissão Gerados (RF-19)</span>
+        </h2>
+        <p class="text-xs text-[#6B7280] mt-0.5">Valores devidos a produtores e supervisores de rede com fluxo de aprovação.</p>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead>
+          <tr class="border-b border-black/5 text-[#6B7280]">
+            <th class="py-2.5 px-3 font-medium uppercase tracking-wider">Beneficiário</th>
+            <th class="py-2.5 px-3 font-medium uppercase tracking-wider">Tipo</th>
+            <th class="py-2.5 px-3 font-medium uppercase tracking-wider text-right">Base de Cálculo</th>
+            <th class="py-2.5 px-3 font-medium uppercase tracking-wider text-center">% Repasse</th>
+            <th class="py-2.5 px-3 font-medium uppercase tracking-wider text-right">Valor Repasse</th>
+            <th class="py-2.5 px-3 font-medium uppercase tracking-wider text-center">Status</th>
+            <th class="py-2.5 px-3 font-medium uppercase tracking-wider">Aprovação / Pagamento</th>
+            <th class="py-2.5 px-3 font-medium uppercase tracking-wider text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for s in settlements %}
+          <tr class="hover:bg-black/[0.02]">
+            <td class="py-3 px-3 font-medium text-[#0E0E0E]">
+              {% if s.producer %}
+              <a href="{% url 'commissions:producer_detail' s.producer.pk %}" class="hover:text-[#166534] hover:underline">
+                {{ s.producer.name }}
+              </a>
+              {% elif s.agent %}
+              <a href="{% url 'commissions:agent_detail' s.agent.pk %}" class="hover:text-[#166534] hover:underline">
+                {{ s.agent.name }}
+              </a>
+              {% endif %}
+            </td>
+            <td class="py-3 px-3 text-[#6B7280]">
+              {% if s.producer %}Produtor{% else %}Agente Supervisor{% endif %}
+            </td>
+            <td class="py-3 px-3 text-right font-mono text-[#0E0E0E]">
+              R$ {{ s.basis_amount }}
+            </td>
+            <td class="py-3 px-3 text-center font-mono font-medium text-[#166534]">
+              {{ s.percentage }}%
+            </td>
+            <td class="py-3 px-3 text-right font-mono font-medium text-[#0E0E0E]">
+              R$ {{ s.settlement_amount }}
+            </td>
+            <td class="py-3 px-3 text-center">
+              {% if s.status == 'PAID' %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-medium bg-emerald-50 text-emerald-700">
+                Pago
+              </span>
+              {% elif s.status == 'APPROVED' %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-medium bg-blue-50 text-blue-700">
+                Aprovado
+              </span>
+              {% elif s.status == 'CANCELLED' %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-medium bg-red-50 text-red-700">
+                Cancelado
+              </span>
+              {% else %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-medium bg-amber-50 text-amber-700">
+                Pendente
+              </span>
+              {% endif %}
+            </td>
+            <td class="py-3 px-3 text-[#6B7280] text-[11px]">
+              {% if s.status == 'PAID' %}
+              <span class="text-emerald-700 font-medium">Pago em {{ s.paid_at|date:"d/m/Y" }}</span>
+              {% elif s.status == 'APPROVED' %}
+              <span>Aprovado por {{ s.approved_by.first_name|default:s.approved_by.email }} em {{ s.approved_at|date:"d/m/Y" }}</span>
+              {% else %}
+              <span class="italic">Aguardando aprovação</span>
+              {% endif %}
+            </td>
+            <td class="py-3 px-3 text-right space-x-1">
+              {% if s.status == 'PENDING' and tenant_membership.is_manager or s.status == 'PENDING' and tenant_membership.is_admin or s.status == 'PENDING' and user.is_superuser %}
+              <form method="post" action="{% url 'commissions:settlement_approve' s.pk %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="px-2.5 py-1 rounded-[6px] bg-[#166534] hover:bg-[#14532d] text-white text-[11px] font-medium shadow-xs">
+                  Aprovar
+                </button>
+              </form>
+              {% elif s.status == 'APPROVED' and tenant_membership.is_owner or s.status == 'APPROVED' and user.is_superuser %}
+              <form method="post" action="{% url 'commissions:settlement_pay' s.pk %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="px-2.5 py-1 rounded-[6px] bg-[#0E0E0E] hover:bg-black/80 text-white text-[11px] font-medium shadow-xs">
+                  Pagar
+                </button>
+              </form>
+              {% endif %}
+              <a href="{% url 'commissions:settlement_detail' s.pk %}" class="px-2 py-1 rounded-[6px] text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 text-[11px]">
+                Ver
+              </a>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="py-8 text-center text-[#6B7280]">
+              Nenhum repasse gerado para esta comissão (nenhum produtor ou agente vinculado).
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -82,6 +82,18 @@ class TenantDashboardView(TenantRequiredMixin, TemplateView):
             context['default_pipeline'] = default_pipe
             context['funnel_metrics'] = CRMService.get_funnel_metrics(default_pipe, tenant)
 
+        # Commissions & Repasses Metrics (Sprint 7)
+        from commissions.models import Commission, CommissionSettlement, SettlementStatus
+        comm_sum = Commission.objects.filter(tenant=tenant).aggregate(total=Sum('commission_amount'))['total']
+        context['total_commission_amount'] = comm_sum or Decimal('0.00')
+
+        pending_settlements_qs = CommissionSettlement.objects.filter(tenant=tenant, status=SettlementStatus.PENDING)
+        context['pending_settlements_count'] = pending_settlements_qs.count()
+        context['pending_settlements_amount'] = pending_settlements_qs.aggregate(total=Sum('settlement_amount'))['total'] or Decimal('0.00')
+
+        paid_settlements_sum = CommissionSettlement.objects.filter(tenant=tenant, status=SettlementStatus.PAID).aggregate(total=Sum('settlement_amount'))['total']
+        context['paid_settlements_amount'] = paid_settlements_sum or Decimal('0.00')
+
         return context
 
 

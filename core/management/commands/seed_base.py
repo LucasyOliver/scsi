@@ -12,6 +12,17 @@ from accounts.models import CustomUser
 from clients.models import Client, PersonType
 from claims.models import Claim, ClaimStatus
 from crm.models import Negotiation, NegotiationMovement, NegotiationStatus, Pipeline, PipelineStage
+from commissions.models import (
+    Agent,
+    Commission,
+    CommissionBaseType,
+    CommissionRule,
+    CommissionSettlement,
+    CommissionStatus,
+    Producer,
+    SettlementStatus,
+)
+from commissions.services import CommissionService
 from insurance.models import (
     Coverage,
     CoveredItem,
@@ -543,6 +554,12 @@ class Command(BaseCommand):
         self._seed_crm(tenant1, tenant2, owner1, owner2)
         self.stdout.write(self.style.SUCCESS('Carga de CRM (pipelines, etapas e oportunidades) concluída com sucesso!'))
 
+        # ======================================================================
+        # 13. Sprint 7 — Agentes, Produtores e Comissões
+        # ======================================================================
+        self._seed_commissions(tenant1, tenant2, owner1, owner2)
+        self.stdout.write(self.style.SUCCESS('Carga de comissões (agentes, produtores, regras e repasses) concluída com sucesso!'))
+
     def _seed_crm(self, tenant1, tenant2, owner1, owner2):
         '''
         Seeds default pipelines, sequential stages, and initial opportunities for CRM.
@@ -719,3 +736,138 @@ class Command(BaseCommand):
                     to_stage=stages2['Apresentação da Proposta'],
                     moved_by=owner2,
                 )
+
+    def _seed_commissions(self, tenant1, tenant2, owner1, owner2):
+        '''
+        Seeds agents, producers, rules, commissions and settlements (Sprint 7).
+        '''
+        # 1. Tenant 1 - Agent and Producers
+        agent_santos, _ = Agent.objects.get_or_create(
+            tenant=tenant1,
+            tax_id='12345678000100',
+            defaults={
+                'name': 'Santos Consultoria & Corretagem de Seguros',
+                'person_type': 'COMPANY',
+                'email': 'contato@santosseguros.com.br',
+                'phone': '(11) 3456-7890',
+                'is_active': True,
+            }
+        )
+
+        user_corretor = CustomUser.objects.filter(email='corretor@alpha.com.br').first()
+
+        producer_pedro, _ = Producer.objects.get_or_create(
+            tenant=tenant1,
+            tax_id='12345678901',
+            defaults={
+                'name': 'Pedro Henrique Alves',
+                'agent': agent_santos,
+                'email': 'pedro.alves@alpha.com.br',
+                'phone': '(11) 98765-4321',
+                'user': user_corretor,
+                'is_active': True,
+            }
+        )
+
+        producer_mariana, _ = Producer.objects.get_or_create(
+            tenant=tenant1,
+            tax_id='98765432100',
+            defaults={
+                'name': 'Mariana Costa',
+                'agent': None,
+                'email': 'mariana.costa@alpha.com.br',
+                'phone': '(11) 97654-3210',
+                'is_active': True,
+            }
+        )
+
+        # Tenant 1 - Rules
+        CommissionRule.objects.get_or_create(
+            tenant=tenant1,
+            name='Regra Geral da Corretora',
+            defaults={
+                'base_type': CommissionBaseType.PREMIUM,
+                'percentage': Decimal('15.00'),
+                'priority': 10,
+                'is_active': True,
+            }
+        )
+
+        CommissionRule.objects.get_or_create(
+            tenant=tenant1,
+            name='Repasse Produtor Pedro Alves (50%)',
+            producer=producer_pedro,
+            defaults={
+                'base_type': CommissionBaseType.COMMISSION,
+                'percentage': Decimal('50.00'),
+                'priority': 20,
+                'is_active': True,
+            }
+        )
+
+        CommissionRule.objects.get_or_create(
+            tenant=tenant1,
+            name='Supervisão Agente Santos (10%)',
+            agent=agent_santos,
+            defaults={
+                'base_type': CommissionBaseType.COMMISSION,
+                'percentage': Decimal('10.00'),
+                'priority': 20,
+                'is_active': True,
+            }
+        )
+
+        # Calculate commission for Policy 1 SP
+        policy_sp = Policy.objects.filter(tenant=tenant1, policy_number='APO-2026-001').first()
+        if policy_sp:
+            comm, settlements = CommissionService.calculate_policy_commission(
+                policy=policy_sp,
+                producer=producer_pedro,
+                agent=agent_santos,
+                overwrite=True
+            )
+            comm.status = CommissionStatus.RECEIVED
+            comm.save(update_fields=['status'])
+
+            for s in settlements:
+                CommissionService.approve_settlement(s, owner1)
+                CommissionService.mark_settlement_paid(s, owner1)
+
+        # 2. Tenant 2 - Producer & Commission
+        producer_bruno, _ = Producer.objects.get_or_create(
+            tenant=tenant2,
+            tax_id='55566677788',
+            defaults={
+                'name': 'Bruno Nogueira',
+                'agent': None,
+                'email': 'bruno.nogueira@beta.com.br',
+                'phone': '(21) 98877-6655',
+                'is_active': True,
+            }
+        )
+
+        CommissionRule.objects.get_or_create(
+            tenant=tenant2,
+            name='Repasse Bruno Nogueira (60%)',
+            producer=producer_bruno,
+            defaults={
+                'base_type': CommissionBaseType.COMMISSION,
+                'percentage': Decimal('60.00'),
+                'priority': 10,
+                'is_active': True,
+            }
+        )
+
+        policy_rj = Policy.objects.filter(tenant=tenant2, policy_number='APO-RJ-2026-010').first()
+        if policy_rj:
+            comm_rj, settlements_rj = CommissionService.calculate_policy_commission(
+                policy=policy_rj,
+                producer=producer_bruno,
+                overwrite=True
+            )
+            comm_rj.status = CommissionStatus.CONFIRMED
+            comm_rj.save(update_fields=['status'])
+
+            for s in settlements_rj:
+                CommissionService.approve_settlement(s, owner2)
+

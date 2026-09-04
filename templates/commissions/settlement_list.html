@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+
+{% block title %}Repasses de Comissão — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Repasses de Comissões</h1>
+      <p class="text-sm text-[#6B7280] mt-1">
+        Controle, aprovação e liquidação de repasses financeiros para produtores e agentes comerciais (RF-19).
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="{% url 'commissions:report_export_csv' %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-black/10 hover:bg-black/5 text-[#0E0E0E] rounded-[10px] text-xs font-medium transition-colors shadow-xs">
+        <iconify-icon icon="solar:export-linear" class="text-base"></iconify-icon>
+        <span>Exportar CSV</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  {% include 'commissions/_nav_tabs.html' %}
+
+  <!-- KPI Summary Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280] uppercase tracking-wider">Total Repasses Gerados</div>
+      <div class="text-2xl font-medium font-mono text-[#0E0E0E] mt-1">
+        R$ {{ total_settlements_amount }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">{{ total_settlements_count }} repasse{{ total_settlements_count|pluralize:"s" }}</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-amber-700 uppercase tracking-wider">Pendentes de Aprovação</div>
+      <div class="text-2xl font-medium font-mono text-amber-700 mt-1">
+        R$ {{ pending_amount }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Aguardando gerente/proprietário</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-blue-700 uppercase tracking-wider">Aprovados para Pagamento</div>
+      <div class="text-2xl font-medium font-mono text-blue-700 mt-1">
+        R$ {{ approved_amount }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Prontos para liquidação</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#166534] uppercase tracking-wider">Total Pago / Liquidado</div>
+      <div class="text-2xl font-medium font-mono text-[#166534] mt-1">
+        R$ {{ paid_amount }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Valores quitados</div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+    <form method="get" class="flex flex-col sm:flex-row items-center gap-3">
+      <div class="relative flex-1 w-full">
+        <iconify-icon icon="solar:magnifer-linear" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280] text-sm"></iconify-icon>
+        <input type="text" name="q" value="{{ query }}" placeholder="Buscar por apólice, produtor ou agente..."
+          class="w-full pl-9 pr-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[8px] text-xs text-[#0E0E0E] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#166534] transition-all">
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <select name="status" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[8px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Status (Todos)</option>
+          {% for st_code, st_label in status_choices %}
+          <option value="{{ st_code }}" {% if current_status == st_code %}selected{% endif %}>{{ st_label }}</option>
+          {% endfor %}
+        </select>
+
+        {% if producers %}
+        <select name="producer" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[8px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Produtor (Todos)</option>
+          {% for p in producers %}
+          <option value="{{ p.id }}" {% if current_producer_id == p.id|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+        {% endif %}
+
+        <button type="submit" class="px-4 py-2 bg-[#0E0E0E] hover:bg-black/80 text-white rounded-[8px] text-xs font-medium transition-colors">
+          Filtrar
+        </button>
+
+        {% if query or current_status or current_producer_id %}
+        <a href="{% url 'commissions:settlement_list' %}" class="p-2 text-[#6B7280] hover:text-[#0E0E0E]" title="Limpar Filtros">
+          <iconify-icon icon="solar:restart-linear" class="text-base"></iconify-icon>
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Settlements Form with Batch Approval -->
+  <form method="post" action="{% url 'commissions:settlement_batch_approve' %}" id="settlements-batch-form">
+    {% csrf_token %}
+
+    <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+      <!-- Batch Action Toolbar -->
+      {% if tenant_membership.is_manager or tenant_membership.is_admin or user.is_superuser %}
+      <div class="px-4 py-3 bg-[#F9FAFB] border-b border-black/5 flex items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2 text-[#6B7280]">
+          <iconify-icon icon="solar:checklist-minimalistic-linear" class="text-base text-[#166534]"></iconify-icon>
+          <span>Selecione repasses pendentes para aprovação coletiva:</span>
+        </div>
+        <button type="submit" class="px-3 py-1.5 bg-[#166534] hover:bg-[#14532d] text-white rounded-[8px] font-medium shadow-xs transition-colors flex items-center gap-1.5">
+          <iconify-icon icon="solar:check-read-linear" class="text-sm"></iconify-icon>
+          <span>Aprovar Selecionados</span>
+        </button>
+      </div>
+      {% endif %}
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="border-b border-black/5 bg-[#F9FAFB] text-[#6B7280]">
+              {% if tenant_membership.is_manager or tenant_membership.is_admin or user.is_superuser %}
+              <th class="py-3 px-4 w-10 text-center">
+                <input type="checkbox" onclick="toggleAll(this)" class="h-4 w-4 rounded border-black/20 text-[#166534] focus:ring-[#166534]">
+              </th>
+              {% endif %}
+              <th class="py-3 px-4 font-medium uppercase tracking-wider">ID</th>
+              <th class="py-3 px-4 font-medium uppercase tracking-wider">Beneficiário</th>
+              <th class="py-3 px-4 font-medium uppercase tracking-wider">Tipo</th>
+              <th class="py-3 px-4 font-medium uppercase tracking-wider">Apólice & Cliente</th>
+              <th class="py-3 px-4 font-medium uppercase tracking-wider text-right">Base Repasse</th>
+              <th class="py-3 px-4 font-medium uppercase tracking-wider text-center">% Repasse</th>
+              <th class="py-3 px-4 font-medium uppercase tracking-wider text-right">Valor Repasse</th>
+              <th class="py-3 px-4 font-medium uppercase tracking-wider text-center">Status</th>
+              <th class="py-3 px-4 font-medium uppercase tracking-wider text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-black/5">
+            {% for s in settlements %}
+            <tr class="hover:bg-black/[0.02] transition-colors">
+              {% if tenant_membership.is_manager or tenant_membership.is_admin or user.is_superuser %}
+              <td class="py-3.5 px-4 text-center">
+                {% if s.status == 'PENDING' %}
+                <input type="checkbox" name="selected_ids" value="{{ s.pk }}" class="settlement-checkbox h-4 w-4 rounded border-black/20 text-[#166534] focus:ring-[#166534]">
+                {% else %}
+                <span class="text-black/10">&bull;</span>
+                {% endif %}
+              </td>
+              {% endif %}
+              <td class="py-3.5 px-4 font-mono text-[#6B7280]">
+                #{{ s.pk }}
+              </td>
+              <td class="py-3.5 px-4 font-medium text-[#0E0E0E]">
+                {% if s.producer %}
+                <a href="{% url 'commissions:producer_detail' s.producer.pk %}" class="hover:text-[#166534] hover:underline">
+                  {{ s.producer.name }}
+                </a>
+                {% elif s.agent %}
+                <a href="{% url 'commissions:agent_detail' s.agent.pk %}" class="hover:text-[#166534] hover:underline">
+                  {{ s.agent.name }}
+                </a>
+                {% endif %}
+              </td>
+              <td class="py-3.5 px-4 text-[#6B7280]">
+                {% if s.producer %}Produtor{% else %}Agente{% endif %}
+              </td>
+              <td class="py-3.5 px-4 text-[#0E0E0E]">
+                <a href="{% url 'commissions:commission_detail' s.commission.pk %}" class="font-mono hover:text-[#166534] hover:underline">
+                  Apólice #{{ s.commission.policy.policy_number }}
+                </a>
+                <span class="block text-[11px] text-[#6B7280] truncate max-w-[200px]">{{ s.commission.policy.client.name }}</span>
+              </td>
+              <td class="py-3.5 px-4 text-right font-mono text-[#0E0E0E]">
+                R$ {{ s.basis_amount }}
+              </td>
+              <td class="py-3.5 px-4 text-center font-mono font-medium text-[#166534]">
+                {{ s.percentage }}%
+              </td>
+              <td class="py-3.5 px-4 text-right font-mono font-medium text-[#0E0E0E]">
+                R$ {{ s.settlement_amount }}
+              </td>
+              <td class="py-3.5 px-4 text-center">
+                {% if s.status == 'PAID' %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-medium bg-emerald-50 text-emerald-700">
+                  Pago
+                </span>
+                {% elif s.status == 'APPROVED' %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-medium bg-blue-50 text-blue-700">
+                  Aprovado
+                </span>
+                {% elif s.status == 'CANCELLED' %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-medium bg-red-50 text-red-700">
+                  Cancelado
+                </span>
+                {% else %}
+                <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-[10px] font-medium bg-amber-50 text-amber-700">
+                  Pendente
+                </span>
+                {% endif %}
+              </td>
+              <td class="py-3.5 px-4 text-right space-x-1">
+                <a href="{% url 'commissions:settlement_detail' s.pk %}" class="inline-flex items-center gap-1 text-xs font-medium text-[#166534] hover:underline">
+                  <span>Detalhes</span>
+                  <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="10" class="py-12 text-center text-[#6B7280]">
+                Nenhum repasse de comissão registrado com os filtros informados.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      {% if is_paginated %}
+      <div class="px-6 py-4 border-t border-black/5 flex items-center justify-between text-xs text-[#6B7280]">
+        <div>
+          Mostrando página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+        </div>
+        <div class="flex items-center gap-2">
+          {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_producer_id %}&producer={{ current_producer_id }}{% endif %}" class="px-3 py-1.5 rounded-[8px] border border-black/10 hover:bg-black/5 text-[#0E0E0E]">
+            Anterior
+          </a>
+          {% endif %}
+          {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if current_status %}&status={{ current_status }}{% endif %}{% if current_producer_id %}&producer={{ current_producer_id }}{% endif %}" class="px-3 py-1.5 rounded-[8px] border border-black/10 hover:bg-black/5 text-[#0E0E0E]">
+            Próxima
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </form>
+</div>
+
+<script>
+  function toggleAll(master) {
+    const checkboxes = document.querySelectorAll('.settlement-checkbox');
+    checkboxes.forEach(cb => cb.checked = master.checked);
+  }
+</script>
+{% endblock %}
