@@ -53,10 +53,11 @@ INSTALLED_APPS = [
     'accounts.apps.AccountsConfig',
     'tenants.apps.TenantsConfig',
 
-    # Core domain entities (Sprint 3)
+    # Core domain entities (Sprint 3, 4, 5)
     'clients.apps.ClientsConfig',
     'insurers.apps.InsurersConfig',
     'insurance.apps.InsuranceConfig',
+    'claims.apps.ClaimsConfig',
 ]
 
 AUTH_USER_MODEL = 'accounts.CustomUser'

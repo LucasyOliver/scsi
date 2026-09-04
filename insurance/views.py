@@ -16,19 +16,26 @@ from django.views.generic import CreateView, DeleteView, DetailView, FormView, L
 from insurance.forms import (
     CoverageForm,
     CoveredItemForm,
+    EndorsementForm,
     InsuranceBranchForm,
     PolicyForm,
     ProposalConvertForm,
     ProposalForm,
+    RenewalForm,
 )
 from insurance.models import (
     Coverage,
     CoveredItem,
+    Endorsement,
+    EndorsementStatus,
+    EndorsementType,
     InsuranceBranch,
     Policy,
     PolicyStatus,
     Proposal,
     ProposalStatus,
+    Renewal,
+    RenewalStatus,
 )
 from insurance.services import ProposalConversionService
 from tenants.mixins import TenantScopedQuerySetMixin
@@ -345,6 +352,9 @@ class PolicyDetailView(TenantRequiredMixin, TenantScopedQuerySetMixin, DetailVie
         context = super().get_context_data(**kwargs)
         policy = self.object
         context['covered_items'] = policy.covered_items.prefetch_related('coverages').all()
+        context['endorsements'] = policy.endorsements.all()
+        context['renewals'] = policy.renewals.select_related('owner_user', 'renewed_policy').all()
+        context['claims'] = policy.claims.select_related('covered_item').all()
         return context
 
 
@@ -509,3 +519,266 @@ class CoveredItemDeleteView(ManagerRequiredMixin, TenantScopedQuerySetMixin, Del
         elif self.object.policy:
             return reverse_lazy('insurance:policy_detail', kwargs={'pk': self.object.policy.pk})
         return reverse_lazy('insurance:proposal_list')
+
+
+# ==============================================================================
+# Endorsement Views (Sprint 5)
+# ==============================================================================
+
+class EndorsementListView(TenantRequiredMixin, TenantScopedQuerySetMixin, ListView):
+    '''
+    List endorsements belonging to current tenant with search and filters.
+    '''
+    model = Endorsement
+    template_name = 'insurance/endorsement_list.html'
+    context_object_name = 'endorsements'
+    paginate_by = 15
+
+    def get_queryset(self):
+        qs = super().get_queryset().select_related('policy', 'policy__client', 'policy__insurer')
+        query = self.request.GET.get('q', '').strip()
+        status = self.request.GET.get('status', '').strip()
+        endorsement_type = self.request.GET.get('type', '').strip()
+        policy_id = self.request.GET.get('policy', '').strip()
+
+        if query:
+            qs = qs.filter(
+                Q(number__icontains=query) |
+                Q(description__icontains=query) |
+                Q(policy__policy_number__icontains=query) |
+                Q(policy__client__name__icontains=query)
+            )
+        if status:
+            qs = qs.filter(status=status)
+        if endorsement_type:
+            qs = qs.filter(endorsement_type=endorsement_type)
+        if policy_id:
+            qs = qs.filter(policy_id=policy_id)
+
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['status_choices'] = EndorsementStatus.choices
+        context['type_choices'] = EndorsementType.choices
+        context['current_status'] = self.request.GET.get('status', '')
+        context['current_type'] = self.request.GET.get('type', '')
+        context['query'] = self.request.GET.get('q', '')
+        context['current_policy_id'] = self.request.GET.get('policy', '')
+        return context
+
+
+class EndorsementDetailView(TenantRequiredMixin, TenantScopedQuerySetMixin, DetailView):
+    '''
+    Detailed view of an individual policy endorsement.
+    '''
+    model = Endorsement
+    template_name = 'insurance/endorsement_detail.html'
+    context_object_name = 'endorsement'
+
+    def get_queryset(self):
+        return super().get_queryset().select_related(
+            'policy',
+            'policy__client',
+            'policy__insurer',
+            'policy__branch'
+        )
+
+
+class EndorsementCreateView(TenantRequiredMixin, CreateView):
+    '''
+    Create a new endorsement for a policy in the current tenant.
+    '''
+    model = Endorsement
+    form_class = EndorsementForm
+    template_name = 'insurance/endorsement_form.html'
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['tenant'] = self.request.tenant
+        kwargs['policy_id'] = self.request.GET.get('policy')
+        return kwargs
+
+    def form_valid(self, form):
+        form.instance.tenant = self.request.tenant
+        messages.success(self.request, f'Endosso #{form.instance.number} cadastrado com sucesso!')
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse_lazy('insurance:endorsement_detail', kwargs={'pk': self.object.pk})
+
+
+class EndorsementUpdateView(TenantRequiredMixin, TenantScopedQuerySetMixin, UpdateView):
+    '''
+    Update an existing endorsement.
+    '''
+    model = Endorsement
+    form_class = EndorsementForm
+    template_name = 'insurance/endorsement_form.html'
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['tenant'] = self.request.tenant
+        return kwargs
+
+    def form_valid(self, form):
+        messages.success(self.request, f'Endosso #{form.instance.number} atualizado com sucesso!')
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse_lazy('insurance:endorsement_detail', kwargs={'pk': self.object.pk})
+
+
+class EndorsementDeleteView(ManagerRequiredMixin, TenantScopedQuerySetMixin, DeleteView):
+    '''
+    Delete an endorsement (manager or admin required).
+    '''
+    model = Endorsement
+    template_name = 'insurance/endorsement_confirm_delete.html'
+    context_object_name = 'endorsement'
+
+    def form_valid(self, form):
+        num = self.object.number
+        messages.success(self.request, f'Endosso #{num} removido com sucesso.')
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse_lazy('insurance:policy_detail', kwargs={'pk': self.object.policy.pk})
+
+
+# ==============================================================================
+# Renewal Views (Sprint 5)
+# ==============================================================================
+
+class RenewalListView(TenantRequiredMixin, TenantScopedQuerySetMixin, ListView):
+    '''
+    List policy renewals with status, date period, and search filters.
+    '''
+    model = Renewal
+    template_name = 'insurance/renewal_list.html'
+    context_object_name = 'renewals'
+    paginate_by = 15
+
+    def get_queryset(self):
+        qs = super().get_queryset().select_related(
+            'policy',
+            'policy__client',
+            'policy__insurer',
+            'owner_user',
+            'renewed_policy'
+        )
+        query = self.request.GET.get('q', '').strip()
+        status = self.request.GET.get('status', '').strip()
+        policy_id = self.request.GET.get('policy', '').strip()
+        period = self.request.GET.get('period', '').strip()
+        today = timezone.now().date()
+
+        if query:
+            qs = qs.filter(
+                Q(policy__policy_number__icontains=query) |
+                Q(policy__client__name__icontains=query) |
+                Q(notes__icontains=query)
+            )
+        if status:
+            qs = qs.filter(status=status)
+        if policy_id:
+            qs = qs.filter(policy_id=policy_id)
+
+        if period == 'overdue':
+            qs = qs.filter(target_date__lt=today, status__in=[RenewalStatus.PENDING, RenewalStatus.IN_NEGOTIATION, RenewalStatus.PROPOSAL_SENT])
+        elif period == 'upcoming_30':
+            qs = qs.filter(target_date__gte=today, target_date__lte=today + timezone.timedelta(days=30))
+        elif period == 'upcoming_60':
+            qs = qs.filter(target_date__gte=today, target_date__lte=today + timezone.timedelta(days=60))
+
+        return qs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['status_choices'] = RenewalStatus.choices
+        context['current_status'] = self.request.GET.get('status', '')
+        context['current_period'] = self.request.GET.get('period', '')
+        context['query'] = self.request.GET.get('q', '')
+        context['current_policy_id'] = self.request.GET.get('policy', '')
+        return context
+
+
+class RenewalDetailView(TenantRequiredMixin, TenantScopedQuerySetMixin, DetailView):
+    '''
+    Detailed view of an individual policy renewal.
+    '''
+    model = Renewal
+    template_name = 'insurance/renewal_detail.html'
+    context_object_name = 'renewal'
+
+    def get_queryset(self):
+        return super().get_queryset().select_related(
+            'policy',
+            'policy__client',
+            'policy__insurer',
+            'policy__branch',
+            'owner_user',
+            'renewed_policy'
+        )
+
+
+class RenewalCreateView(TenantRequiredMixin, CreateView):
+    '''
+    Schedule a new renewal for a policy in current tenant.
+    '''
+    model = Renewal
+    form_class = RenewalForm
+    template_name = 'insurance/renewal_form.html'
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['tenant'] = self.request.tenant
+        kwargs['policy_id'] = self.request.GET.get('policy')
+        return kwargs
+
+    def form_valid(self, form):
+        form.instance.tenant = self.request.tenant
+        messages.success(self.request, f'Renovação agendada com sucesso para a Apólice #{form.instance.policy.policy_number}!')
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse_lazy('insurance:renewal_detail', kwargs={'pk': self.object.pk})
+
+
+class RenewalUpdateView(TenantRequiredMixin, TenantScopedQuerySetMixin, UpdateView):
+    '''
+    Update an existing renewal.
+    '''
+    model = Renewal
+    form_class = RenewalForm
+    template_name = 'insurance/renewal_form.html'
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['tenant'] = self.request.tenant
+        return kwargs
+
+    def form_valid(self, form):
+        messages.success(self.request, f'Renovação da Apólice #{form.instance.policy.policy_number} atualizada com sucesso!')
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse_lazy('insurance:renewal_detail', kwargs={'pk': self.object.pk})
+
+
+class RenewalDeleteView(ManagerRequiredMixin, TenantScopedQuerySetMixin, DeleteView):
+    '''
+    Delete a renewal (manager or admin required).
+    '''
+    model = Renewal
+    template_name = 'insurance/renewal_confirm_delete.html'
+    context_object_name = 'renewal'
+
+    def form_valid(self, form):
+        policy_num = self.object.policy.policy_number
+        messages.success(self.request, f'Registro de renovação da apólice #{policy_num} removido com sucesso.')
+        return super().form_valid(form)
+
+    def get_success_url(self):
+        return reverse_lazy('insurance:renewal_list')
+

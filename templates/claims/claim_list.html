@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+
+{% block title %}Sinistros — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Gestão de Sinistros</h1>
+      <p class="text-sm text-[#6B7280] mt-1">Avisos, regulação e liquidação de ocorrências em apólices ativas.</p>
+    </div>
+
+    <a href="{% url 'claims:claim_create' %}" class="inline-flex items-center gap-2 bg-[#D64545] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#c03939] transition-colors shadow-sm self-start sm:self-auto">
+      <iconify-icon icon="solar:danger-triangle-bold" class="text-base"></iconify-icon>
+      <span>Registrar Sinistro</span>
+    </a>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+    <form method="get" class="flex flex-col lg:flex-row items-center gap-3">
+      <div class="relative flex-1 w-full">
+        <iconify-icon icon="solar:magnifer-linear" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280] text-base"></iconify-icon>
+        <input type="text" name="q" value="{{ query }}" placeholder="Pesquisar por nº sinistro, apólice, cliente ou item sinistrado..."
+          class="w-full pl-10 pr-4 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#166534] focus:bg-white transition-all">
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+        <select name="status" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Status (Todos)</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <div class="flex items-center gap-1 text-xs text-[#6B7280]">
+          <span>De:</span>
+          <input type="date" name="date_from" value="{{ date_from }}" class="px-2 py-1.5 bg-[#F9FAFB] border border-black/10 rounded-[8px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+        </div>
+
+        <div class="flex items-center gap-1 text-xs text-[#6B7280]">
+          <span>Até:</span>
+          <input type="date" name="date_to" value="{{ date_to }}" class="px-2 py-1.5 bg-[#F9FAFB] border border-black/10 rounded-[8px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+        </div>
+
+        <button type="submit" class="px-4 py-2 bg-[#0E0E0E] hover:bg-black/80 text-white rounded-[10px] text-xs font-medium transition-colors">
+          Filtrar
+        </button>
+
+        {% if query or current_status or date_from or date_to or current_policy_id %}
+        <a href="{% url 'claims:claim_list' %}" class="px-3 py-2 text-xs text-[#6B7280] hover:text-[#0E0E0E] transition-colors">
+          Limpar
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Claims Table -->
+  <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-[#F9FAFB] border-b border-black/5 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+          <tr>
+            <th class="px-6 py-4">Nº Sinistro</th>
+            <th class="px-6 py-4">Apólice / Seguradora</th>
+            <th class="px-6 py-4">Cliente / Segurado</th>
+            <th class="px-6 py-4">Item Sinistrado</th>
+            <th class="px-6 py-4">Data Ocorrência</th>
+            <th class="px-6 py-4">Indenização Estimada</th>
+            <th class="px-6 py-4">Status</th>
+            <th class="px-6 py-4 text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for claim in claims %}
+          <tr class="hover:bg-gray-50/60 transition-colors">
+            <td class="px-6 py-4">
+              <a href="{% url 'claims:claim_detail' claim.pk %}" class="font-medium font-mono text-[#0E0E0E] hover:text-[#166534] transition-colors">
+                #{{ claim.claim_number }}
+              </a>
+              <div class="text-[11px] text-[#6B7280] mt-0.5">
+                Aviso: {{ claim.reported_at|date:"d/m/Y H:i" }}
+              </div>
+            </td>
+
+            <td class="px-6 py-4 text-xs">
+              <a href="{% url 'insurance:policy_detail' claim.policy.pk %}" class="font-medium font-mono text-[#0E0E0E] hover:text-[#166534]">
+                Apólice #{{ claim.policy.policy_number }}
+              </a>
+              <div class="text-[#6B7280]">{{ claim.policy.insurer.name }}</div>
+            </td>
+
+            <td class="px-6 py-4">
+              <a href="{% url 'clients:client_detail' claim.policy.client.pk %}" class="text-[#0E0E0E] hover:text-[#166534] font-medium text-xs">
+                {{ claim.policy.client.name }}
+              </a>
+            </td>
+
+            <td class="px-6 py-4 text-xs">
+              <div class="font-medium text-[#0E0E0E]">{{ claim.covered_item.description }}</div>
+              {% if claim.covered_item.external_reference %}
+              <div class="text-[11px] font-mono text-[#6B7280]">{{ claim.covered_item.external_reference }}</div>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4 text-xs text-[#0E0E0E]">
+              {{ claim.event_date|date:"d/m/Y" }}
+            </td>
+
+            <td class="px-6 py-4 font-mono text-sm text-[#0E0E0E] font-medium">
+              R$ {{ claim.amount }}
+            </td>
+
+            <td class="px-6 py-4">
+              {% if claim.status == 'OPEN' %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#2563EB] font-medium bg-blue-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:bell-linear" class="text-xs"></iconify-icon>
+                <span>Aberto</span>
+              </span>
+              {% elif claim.status == 'UNDER_REVIEW' %}
+              <span class="inline-flex items-center gap-1 text-xs text-amber-700 font-medium bg-amber-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:clock-circle-linear" class="text-xs"></iconify-icon>
+                <span>Em Análise</span>
+              </span>
+              {% elif claim.status == 'APPROVED' %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium bg-emerald-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:check-circle-linear" class="text-xs"></iconify-icon>
+                <span>Aprovado</span>
+              </span>
+              {% elif claim.status == 'PAID' %}
+              <span class="inline-flex items-center gap-1 text-xs text-emerald-800 font-medium bg-emerald-100 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:wallet-money-bold" class="text-xs"></iconify-icon>
+                <span>Indenizado</span>
+              </span>
+              {% elif claim.status == 'REJECTED' %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#D64545] font-medium bg-red-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:close-circle-linear" class="text-xs"></iconify-icon>
+                <span>Recusado</span>
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#6B7280] font-medium bg-gray-100 px-2 py-0.5 rounded-[6px]">
+                <span>{{ claim.get_status_display }}</span>
+              </span>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4 text-right">
+              <div class="flex items-center justify-end gap-2">
+                <a href="{% url 'claims:claim_detail' claim.pk %}" title="Ver detalhes" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:eye-linear" class="text-sm"></iconify-icon>
+                </a>
+                <a href="{% url 'claims:claim_update' claim.pk %}" title="Editar" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:pen-linear" class="text-sm"></iconify-icon>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="px-6 py-12 text-center text-[#6B7280]">
+              <div class="max-w-xs mx-auto space-y-2">
+                <iconify-icon icon="solar:shield-check-linear" class="text-3xl text-black/20"></iconify-icon>
+                <p class="text-sm font-medium text-[#0E0E0E]">Nenhum sinistro registrado</p>
+                <p class="text-xs text-[#6B7280]">Não há ocorrências registradas para os filtros selecionados.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% include 'includes/pagination.html' %}
+  </div>
+</div>
+{% endblock %}

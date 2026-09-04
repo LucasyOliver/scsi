@@ -35,4 +35,18 @@ urlpatterns = [
     # Items & Coverages
     path('items/<int:item_pk>/coverages/new/', views.ItemCoverageCreateView.as_view(), name='item_coverage_create'),
     path('items/<int:pk>/delete/', views.CoveredItemDeleteView.as_view(), name='item_delete'),
+
+    # Endorsements (Endossos - Sprint 5)
+    path('endorsements/', views.EndorsementListView.as_view(), name='endorsement_list'),
+    path('endorsements/new/', views.EndorsementCreateView.as_view(), name='endorsement_create'),
+    path('endorsements/<int:pk>/', views.EndorsementDetailView.as_view(), name='endorsement_detail'),
+    path('endorsements/<int:pk>/edit/', views.EndorsementUpdateView.as_view(), name='endorsement_update'),
+    path('endorsements/<int:pk>/delete/', views.EndorsementDeleteView.as_view(), name='endorsement_delete'),
+
+    # Renewals (Renovações - Sprint 5)
+    path('renewals/', views.RenewalListView.as_view(), name='renewal_list'),
+    path('renewals/new/', views.RenewalCreateView.as_view(), name='renewal_create'),
+    path('renewals/<int:pk>/', views.RenewalDetailView.as_view(), name='renewal_detail'),
+    path('renewals/<int:pk>/edit/', views.RenewalUpdateView.as_view(), name='renewal_update'),
+    path('renewals/<int:pk>/delete/', views.RenewalDeleteView.as_view(), name='renewal_delete'),
 ]

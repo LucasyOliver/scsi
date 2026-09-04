@@ -2383,11 +2383,11 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 5 — Sinistros, renovações e endossos
 
-- [ ] Criar `Claim`.
-- [ ] Criar `Renewal`.
-- [ ] Criar `Endorsement`.
-- [ ] Validar claim → covered item → policy.
-- [ ] Criar telas e filtros.
+- [X] Criar `Claim`.
+- [X] Criar `Renewal`.
+- [X] Criar `Endorsement`.
+- [X] Validar claim → covered item → policy.
+- [X] Criar telas e filtros.
 
 ### Sprint 6 — CRM e pipeline
 

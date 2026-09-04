@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Renovação Apólice #{{ renewal.policy.policy_number }} — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-4xl mx-auto">
+  <!-- Navigation & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'insurance:renewal_list' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+        <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+        <span>Voltar para Lista de Renovações</span>
+      </a>
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">
+          Renovação: Apólice #{{ renewal.policy.policy_number }}
+        </h1>
+        {% if renewal.status == 'RENEWED' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-emerald-50 text-emerald-700">
+          Renovada com Sucesso
+        </span>
+        {% elif renewal.status == 'IN_NEGOTIATION' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-blue-50 text-blue-700">
+          Em Negociação
+        </span>
+        {% elif renewal.status == 'PROPOSAL_SENT' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-amber-50 text-amber-700">
+          Proposta Enviada
+        </span>
+        {% elif renewal.status == 'NOT_RENEWED' or renewal.status == 'LOST_COMPETITION' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-red-50 text-red-700">
+          {{ renewal.get_status_display }}
+        </span>
+        {% else %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-gray-100 text-gray-700">
+          {{ renewal.get_status_display }}
+        </span>
+        {% endif %}
+      </div>
+      <p class="text-xs text-[#6B7280] mt-1 font-mono">Agendamento registrado em: {{ renewal.created_at|date:"d/m/Y H:i" }}</p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="{% url 'insurance:renewal_update' renewal.pk %}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-black/10 hover:bg-black/5 text-[#0E0E0E] rounded-[10px] text-xs font-medium transition-colors">
+        <iconify-icon icon="solar:pen-linear" class="text-base"></iconify-icon>
+        <span>Editar Renovação</span>
+      </a>
+      {% if tenant_membership.is_manager or tenant_membership.is_admin or user.is_superuser %}
+      <a href="{% url 'insurance:renewal_delete' renewal.pk %}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-[#D64545]/20 hover:bg-[#D64545]/5 text-[#D64545] rounded-[10px] text-xs font-medium transition-colors">
+        <iconify-icon icon="solar:trash-bin-trash-linear" class="text-base"></iconify-icon>
+        <span>Remover</span>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Key Metrics Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Data Alvo / Vencimento</div>
+      <div class="text-xl font-medium font-mono text-[#0E0E0E] mt-1">
+        {{ renewal.target_date|date:"d/m/Y" }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Prazo para conclusão</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Responsável / Produtor</div>
+      <div class="text-base font-medium text-[#0E0E0E] mt-1 truncate">
+        {{ renewal.owner_user.get_full_name|default:renewal.owner_user.email|default:"Não atribuído" }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Corretor encarregado</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Nova Apólice Gerada</div>
+      <div class="text-base font-medium font-mono mt-1">
+        {% if renewal.renewed_policy %}
+        <a href="{% url 'insurance:policy_detail' renewal.renewed_policy.pk %}" class="text-[#166534] hover:underline">
+          #{{ renewal.renewed_policy.policy_number }}
+        </a>
+        {% else %}
+        <span class="text-[#6B7280]">Aguardando renovação</span>
+        {% endif %}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Contrato subsequente</div>
+    </div>
+  </div>
+
+  <!-- Policy Information Card -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+    <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center justify-between">
+      <span class="flex items-center gap-1.5">
+        <iconify-icon icon="solar:shield-check-linear" class="text-base text-[#166534]"></iconify-icon>
+        Apólice Atual a Ser Renovada
+      </span>
+      <a href="{% url 'insurance:policy_detail' renewal.policy.pk %}" class="text-[11px] font-medium text-[#166534] hover:underline">
+        Ver Apólice Completa &rarr;
+      </a>
+    </h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div class="flex justify-between py-1 border-b border-black/5">
+        <span class="text-[#6B7280]">Número da Apólice:</span>
+        <span class="font-mono font-medium text-[#0E0E0E]">#{{ renewal.policy.policy_number }}</span>
+      </div>
+      <div class="flex justify-between py-1 border-b border-black/5">
+        <span class="text-[#6B7280]">Cliente / Segurado:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ renewal.policy.client.name }}</span>
+      </div>
+      <div class="flex justify-between py-1 border-b border-black/5">
+        <span class="text-[#6B7280]">Seguradora:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ renewal.policy.insurer.name }}</span>
+      </div>
+      <div class="flex justify-between py-1 border-b border-black/5">
+        <span class="text-[#6B7280]">Ramo de Seguro:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ renewal.policy.branch.name }}</span>
+      </div>
+      <div class="flex justify-between py-1 border-b border-black/5">
+        <span class="text-[#6B7280]">Prêmio Vigente:</span>
+        <span class="font-mono font-medium text-[#0E0E0E]">R$ {{ renewal.policy.premium_amount }}</span>
+      </div>
+      <div class="flex justify-between py-1 border-b border-black/5">
+        <span class="text-[#6B7280]">Término de Vigência:</span>
+        <span class="font-mono text-[#0E0E0E]">{{ renewal.policy.end_date|date:"d/m/Y" }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Observações e Histórico -->
+  {% if renewal.notes %}
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3">
+    <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-1.5">
+      <iconify-icon icon="solar:chat-line-linear" class="text-base text-[#6B7280]"></iconify-icon>
+      <span>Histórico da Negociação / Notas</span>
+    </h2>
+    <div class="text-sm text-[#0E0E0E] whitespace-pre-line leading-relaxed bg-[#F9FAFB] p-4 rounded-[10px] border border-black/5">
+      {{ renewal.notes }}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

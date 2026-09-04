@@ -23,13 +23,25 @@
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
-      <a href="{% url 'insurance:policy_update' policy.pk %}" class="inline-flex items-center gap-1.5 bg-[#0E0E0E] hover:bg-black/80 text-white text-xs font-medium px-4 py-2 rounded-[10px] transition-colors shadow-sm">
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{% url 'claims:claim_create' %}?policy={{ policy.pk }}" class="inline-flex items-center gap-1.5 bg-[#D64545] hover:bg-[#c03939] text-white text-xs font-medium px-3 py-2 rounded-[10px] transition-colors shadow-sm">
+        <iconify-icon icon="solar:danger-triangle-bold"></iconify-icon>
+        <span>Sinistro</span>
+      </a>
+      <a href="{% url 'insurance:endorsement_create' %}?policy={{ policy.pk }}" class="inline-flex items-center gap-1.5 bg-white border border-black/10 hover:bg-black/5 text-[#0E0E0E] text-xs font-medium px-3 py-2 rounded-[10px] transition-colors">
+        <iconify-icon icon="solar:document-add-linear"></iconify-icon>
+        <span>Novo Endosso</span>
+      </a>
+      <a href="{% url 'insurance:renewal_create' %}?policy={{ policy.pk }}" class="inline-flex items-center gap-1.5 bg-white border border-black/10 hover:bg-black/5 text-[#0E0E0E] text-xs font-medium px-3 py-2 rounded-[10px] transition-colors">
+        <iconify-icon icon="solar:restart-linear"></iconify-icon>
+        <span>Renovação</span>
+      </a>
+      <a href="{% url 'insurance:policy_update' policy.pk %}" class="inline-flex items-center gap-1.5 bg-[#0E0E0E] hover:bg-black/80 text-white text-xs font-medium px-3 py-2 rounded-[10px] transition-colors shadow-sm">
         <iconify-icon icon="solar:pen-linear"></iconify-icon>
         <span>Editar</span>
       </a>
       {% if tenant_membership.is_manager or user.is_superuser %}
-      <a href="{% url 'insurance:policy_delete' policy.pk %}" class="inline-flex items-center gap-1.5 border border-[#D64545]/30 text-[#D64545] hover:bg-[#D64545]/10 text-xs font-medium px-3 py-2 rounded-[10px] transition-colors">
+      <a href="{% url 'insurance:policy_delete' policy.pk %}" title="Excluir" class="inline-flex items-center gap-1.5 border border-[#D64545]/30 text-[#D64545] hover:bg-[#D64545]/10 text-xs font-medium px-2.5 py-2 rounded-[10px] transition-colors">
         <iconify-icon icon="solar:trash-bin-trash-linear"></iconify-icon>
       </a>
       {% endif %}
@@ -170,6 +182,195 @@
       </div>
       {% endfor %}
     </div>
+  </div>
+
+  <!-- Endossos da Apólice -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b border-black/5">
+      <div class="flex items-center gap-2">
+        <iconify-icon icon="solar:document-text-linear" class="text-[#166534] text-lg"></iconify-icon>
+        <h2 class="text-sm font-semibold text-[#0E0E0E]">Endossos da Apólice</h2>
+        <span class="text-xs bg-black/5 text-[#6B7280] px-2 py-0.5 rounded-full font-mono">{{ endorsements|length }}</span>
+      </div>
+
+      <a href="{% url 'insurance:endorsement_create' %}?policy={{ policy.pk }}" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#166534] hover:text-[#14532b]">
+        <iconify-icon icon="solar:add-circle-linear" class="text-base"></iconify-icon>
+        <span>Novo Endosso</span>
+      </a>
+    </div>
+
+    {% if endorsements %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-[#F9FAFB] border-b border-black/5 text-[#6B7280] uppercase">
+          <tr>
+            <th class="px-4 py-2.5">Nº Endosso</th>
+            <th class="px-4 py-2.5">Tipo</th>
+            <th class="px-4 py-2.5">Vigência</th>
+            <th class="px-4 py-2.5">Diferencial Prêmio</th>
+            <th class="px-4 py-2.5">Status</th>
+            <th class="px-4 py-2.5 text-right">Ação</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for end in endorsements %}
+          <tr class="hover:bg-gray-50/60">
+            <td class="px-4 py-3 font-mono font-medium text-[#0E0E0E]">
+              <a href="{% url 'insurance:endorsement_detail' end.pk %}" class="hover:text-[#166534]">
+                #{{ end.number }}
+              </a>
+            </td>
+            <td class="px-4 py-3">{{ end.get_endorsement_type_display }}</td>
+            <td class="px-4 py-3 text-[#6B7280]">{{ end.effective_date|date:"d/m/Y" }}</td>
+            <td class="px-4 py-3 font-mono font-medium">
+              {% if end.premium_delta > 0 %}
+              <span class="text-[#166534]">+ R$ {{ end.premium_delta }}</span>
+              {% elif end.premium_delta < 0 %}
+              <span class="text-[#D64545]">- R$ {{ end.premium_delta|stringformat:".2f"|slice:"1:" }}</span>
+              {% else %}
+              <span class="text-[#6B7280]">R$ 0,00</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3">
+              <span class="inline-flex px-2 py-0.5 rounded text-[11px] font-medium {% if end.status == 'ISSUED' %}bg-emerald-50 text-[#166534]{% else %}bg-gray-100 text-[#6B7280]{% endif %}">
+                {{ end.get_status_display }}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <a href="{% url 'insurance:endorsement_detail' end.pk %}" class="text-[#166534] hover:underline font-medium">
+                Detalhes &rarr;
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-xs text-[#6B7280] italic">Nenhum endosso emitido para esta apólice até o momento.</p>
+    {% endif %}
+  </div>
+
+  <!-- Sinistros Vinculados -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b border-black/5">
+      <div class="flex items-center gap-2">
+        <iconify-icon icon="solar:danger-triangle-linear" class="text-[#D64545] text-lg"></iconify-icon>
+        <h2 class="text-sm font-semibold text-[#0E0E0E]">Sinistros Vinculados</h2>
+        <span class="text-xs bg-black/5 text-[#6B7280] px-2 py-0.5 rounded-full font-mono">{{ claims|length }}</span>
+      </div>
+
+      <a href="{% url 'claims:claim_create' %}?policy={{ policy.pk }}" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#D64545] hover:text-[#c03939]">
+        <iconify-icon icon="solar:add-circle-linear" class="text-base"></iconify-icon>
+        <span>Registrar Sinistro</span>
+      </a>
+    </div>
+
+    {% if claims %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-[#F9FAFB] border-b border-black/5 text-[#6B7280] uppercase">
+          <tr>
+            <th class="px-4 py-2.5">Nº Sinistro</th>
+            <th class="px-4 py-2.5">Item Sinistrado</th>
+            <th class="px-4 py-2.5">Data Evento</th>
+            <th class="px-4 py-2.5">Valor Estimado</th>
+            <th class="px-4 py-2.5">Status</th>
+            <th class="px-4 py-2.5 text-right">Ação</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for cl in claims %}
+          <tr class="hover:bg-gray-50/60">
+            <td class="px-4 py-3 font-mono font-medium text-[#0E0E0E]">
+              <a href="{% url 'claims:claim_detail' cl.pk %}" class="hover:text-[#166534]">
+                #{{ cl.claim_number }}
+              </a>
+            </td>
+            <td class="px-4 py-3">{{ cl.covered_item.description }}</td>
+            <td class="px-4 py-3 text-[#6B7280]">{{ cl.event_date|date:"d/m/Y" }}</td>
+            <td class="px-4 py-3 font-mono font-medium text-[#0E0E0E]">R$ {{ cl.amount }}</td>
+            <td class="px-4 py-3">
+              <span class="inline-flex px-2 py-0.5 rounded text-[11px] font-medium {% if cl.status == 'PAID' %}bg-emerald-100 text-emerald-800{% elif cl.status == 'APPROVED' %}bg-emerald-50 text-emerald-700{% elif cl.status == 'OPEN' %}bg-blue-50 text-blue-700{% else %}bg-gray-100 text-[#6B7280]{% endif %}">
+                {{ cl.get_status_display }}
+              </span>
+            </td>
+            <td class="px-4 py-3 text-right">
+              <a href="{% url 'claims:claim_detail' cl.pk %}" class="text-[#166534] hover:underline font-medium">
+                Detalhes &rarr;
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-xs text-[#6B7280] italic">Nenhum sinistro registrado nesta apólice.</p>
+    {% endif %}
+  </div>
+
+  <!-- Controle de Renovações -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b border-black/5">
+      <div class="flex items-center gap-2">
+        <iconify-icon icon="solar:restart-linear" class="text-[#166534] text-lg"></iconify-icon>
+        <h2 class="text-sm font-semibold text-[#0E0E0E]">Controle de Renovação</h2>
+        <span class="text-xs bg-black/5 text-[#6B7280] px-2 py-0.5 rounded-full font-mono">{{ renewals|length }}</span>
+      </div>
+
+      <a href="{% url 'insurance:renewal_create' %}?policy={{ policy.pk }}" class="inline-flex items-center gap-1.5 text-xs font-medium text-[#166534] hover:text-[#14532b]">
+        <iconify-icon icon="solar:add-circle-linear" class="text-base"></iconify-icon>
+        <span>Agendar Renovação</span>
+      </a>
+    </div>
+
+    {% if renewals %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-[#F9FAFB] border-b border-black/5 text-[#6B7280] uppercase">
+          <tr>
+            <th class="px-4 py-2.5">Data Alvo</th>
+            <th class="px-4 py-2.5">Responsável</th>
+            <th class="px-4 py-2.5">Status</th>
+            <th class="px-4 py-2.5">Nova Apólice</th>
+            <th class="px-4 py-2.5 text-right">Ação</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for ren in renewals %}
+          <tr class="hover:bg-gray-50/60">
+            <td class="px-4 py-3 font-mono font-medium text-[#0E0E0E]">
+              {{ ren.target_date|date:"d/m/Y" }}
+            </td>
+            <td class="px-4 py-3 text-[#6B7280]">{{ ren.owner_user.get_short_name|default:"Não atribuído" }}</td>
+            <td class="px-4 py-3">
+              <span class="inline-flex px-2 py-0.5 rounded text-[11px] font-medium {% if ren.status == 'RENEWED' %}bg-emerald-50 text-[#166534]{% else %}bg-gray-100 text-[#6B7280]{% endif %}">
+                {{ ren.get_status_display }}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              {% if ren.renewed_policy %}
+              <a href="{% url 'insurance:policy_detail' ren.renewed_policy.pk %}" class="font-mono text-[#166534] hover:underline">
+                #{{ ren.renewed_policy.policy_number }}
+              </a>
+              {% else %}
+              <span class="text-[#6B7280]">—</span>
+              {% endif %}
+            </td>
+            <td class="px-4 py-3 text-right">
+              <a href="{% url 'insurance:renewal_detail' ren.pk %}" class="text-[#166534] hover:underline font-medium">
+                Detalhes &rarr;
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-xs text-[#6B7280] italic">Nenhum agendamento de renovação registrado para esta apólice.</p>
+    {% endif %}
   </div>
 
   <!-- Observações -->

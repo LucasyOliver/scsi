@@ -20,10 +20,11 @@ urlpatterns = [
     # Multi-tenant and brokerage management (Sprint 2)
     path('tenants/', include('tenants.urls')),
 
-    # Core domain entities (Sprint 3)
+    # Core domain entities (Sprint 3, 4, 5)
     path('clients/', include('clients.urls')),
     path('insurers/', include('insurers.urls')),
     path('insurance/', include('insurance.urls')),
+    path('claims/', include('claims.urls')),
 
     # Root redirect
     path('', lambda request: redirect('tenants:dashboard'), name='root'),

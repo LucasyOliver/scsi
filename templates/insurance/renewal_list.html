@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Controle de Renovações — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Controle de Renovações</h1>
+      <p class="text-sm text-[#6B7280] mt-1">Acompanhamento do ciclo de renovação, retenção de carteira e novos contratos.</p>
+    </div>
+
+    <a href="{% url 'insurance:renewal_create' %}" class="inline-flex items-center gap-2 bg-[#166534] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm self-start sm:self-auto">
+      <iconify-icon icon="solar:restart-linear" class="text-base"></iconify-icon>
+      <span>Agendar Renovação</span>
+    </a>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+    <form method="get" class="flex flex-col sm:flex-row items-center gap-3">
+      <div class="relative flex-1 w-full">
+        <iconify-icon icon="solar:magnifer-linear" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280] text-base"></iconify-icon>
+        <input type="text" name="q" value="{{ query }}" placeholder="Pesquisar por nº apólice, cliente ou observações..."
+          class="w-full pl-10 pr-4 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#166534] focus:bg-white transition-all">
+      </div>
+
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <select name="period" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Período (Todos)</option>
+          <option value="overdue" {% if current_period == 'overdue' %}selected{% endif %}>Vencidas / Atrasadas</option>
+          <option value="upcoming_30" {% if current_period == 'upcoming_30' %}selected{% endif %}>Próximos 30 dias</option>
+          <option value="upcoming_60" {% if current_period == 'upcoming_60' %}selected{% endif %}>Próximos 60 dias</option>
+        </select>
+
+        <select name="status" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Status (Todos)</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <button type="submit" class="px-4 py-2 bg-[#0E0E0E] hover:bg-black/80 text-white rounded-[10px] text-xs font-medium transition-colors">
+          Filtrar
+        </button>
+
+        {% if query or current_status or current_period or current_policy_id %}
+        <a href="{% url 'insurance:renewal_list' %}" class="px-3 py-2 text-xs text-[#6B7280] hover:text-[#0E0E0E] transition-colors">
+          Limpar
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Renewals Table -->
+  <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-[#F9FAFB] border-b border-black/5 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+          <tr>
+            <th class="px-6 py-4">Apólice a Renovar</th>
+            <th class="px-6 py-4">Cliente / Segurado</th>
+            <th class="px-6 py-4">Seguradora / Ramo</th>
+            <th class="px-6 py-4">Data Alvo</th>
+            <th class="px-6 py-4">Responsável</th>
+            <th class="px-6 py-4">Status</th>
+            <th class="px-6 py-4">Nova Apólice</th>
+            <th class="px-6 py-4 text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for renewal in renewals %}
+          <tr class="hover:bg-gray-50/60 transition-colors">
+            <td class="px-6 py-4">
+              <a href="{% url 'insurance:renewal_detail' renewal.pk %}" class="font-medium font-mono text-[#0E0E0E] hover:text-[#166534] transition-colors">
+                #{{ renewal.policy.policy_number }}
+              </a>
+              <div class="text-[11px] text-[#6B7280] mt-0.5">
+                Vigência até {{ renewal.policy.end_date|date:"d/m/Y" }}
+              </div>
+            </td>
+
+            <td class="px-6 py-4">
+              <a href="{% url 'clients:client_detail' renewal.policy.client.pk %}" class="text-[#0E0E0E] hover:text-[#166534] font-medium text-xs">
+                {{ renewal.policy.client.name }}
+              </a>
+            </td>
+
+            <td class="px-6 py-4 text-xs">
+              <div class="font-medium text-[#0E0E0E]">{{ renewal.policy.insurer.name }}</div>
+              <div class="text-[#6B7280]">{{ renewal.policy.branch.name }}</div>
+            </td>
+
+            <td class="px-6 py-4 text-xs font-medium font-mono text-[#0E0E0E]">
+              {{ renewal.target_date|date:"d/m/Y" }}
+            </td>
+
+            <td class="px-6 py-4 text-xs text-[#6B7280]">
+              {{ renewal.owner_user.get_short_name|default:"Não atribuído" }}
+            </td>
+
+            <td class="px-6 py-4">
+              {% if renewal.status == 'RENEWED' %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium bg-emerald-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:check-circle-bold" class="text-xs"></iconify-icon>
+                <span>Renovada</span>
+              </span>
+              {% elif renewal.status == 'IN_NEGOTIATION' %}
+              <span class="inline-flex items-center gap-1 text-xs text-blue-700 font-medium bg-blue-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:chat-round-linear" class="text-xs"></iconify-icon>
+                <span>Em Negociação</span>
+              </span>
+              {% elif renewal.status == 'PROPOSAL_SENT' %}
+              <span class="inline-flex items-center gap-1 text-xs text-amber-700 font-medium bg-amber-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:letter-linear" class="text-xs"></iconify-icon>
+                <span>Proposta Enviada</span>
+              </span>
+              {% elif renewal.status == 'NOT_RENEWED' or renewal.status == 'LOST_COMPETITION' %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#D64545] font-medium bg-red-50 px-2 py-0.5 rounded-[6px]">
+                <span>{{ renewal.get_status_display }}</span>
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#6B7280] font-medium bg-gray-100 px-2 py-0.5 rounded-[6px]">
+                <span>{{ renewal.get_status_display }}</span>
+              </span>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4 text-xs">
+              {% if renewal.renewed_policy %}
+              <a href="{% url 'insurance:policy_detail' renewal.renewed_policy.pk %}" class="font-mono text-[#166534] hover:underline font-medium">
+                #{{ renewal.renewed_policy.policy_number }}
+              </a>
+              {% else %}
+              <span class="text-[#6B7280]">—</span>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4 text-right">
+              <div class="flex items-center justify-end gap-2">
+                <a href="{% url 'insurance:renewal_detail' renewal.pk %}" title="Ver detalhes" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:eye-linear" class="text-sm"></iconify-icon>
+                </a>
+                <a href="{% url 'insurance:renewal_update' renewal.pk %}" title="Editar" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:pen-linear" class="text-sm"></iconify-icon>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="px-6 py-12 text-center text-[#6B7280]">
+              <div class="max-w-xs mx-auto space-y-2">
+                <iconify-icon icon="solar:calendar-linear" class="text-3xl text-black/20"></iconify-icon>
+                <p class="text-sm font-medium text-[#0E0E0E]">Nenhuma renovação agendada</p>
+                <p class="text-xs text-[#6B7280]">Não há renovações para os filtros selecionados.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% include 'includes/pagination.html' %}
+  </div>
+</div>
+{% endblock %}

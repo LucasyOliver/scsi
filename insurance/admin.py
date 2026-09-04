@@ -6,10 +6,12 @@ from django.contrib import admin
 from insurance.models import (
     Coverage,
     CoveredItem,
+    Endorsement,
     InsuranceBranch,
     Policy,
     Proposal,
     ProposalConversionLog,
+    Renewal,
 )
 
 
@@ -47,13 +49,24 @@ class ProposalAdmin(admin.ModelAdmin):
     inlines = [CoveredItemInline, ProposalConversionLogInline]
 
 
+class EndorsementInline(admin.TabularInline):
+    model = Endorsement
+    extra = 0
+
+
+class RenewalInline(admin.TabularInline):
+    model = Renewal
+    fk_name = 'policy'
+    extra = 0
+
+
 @admin.register(Policy)
 class PolicyAdmin(admin.ModelAdmin):
     list_display = ('policy_number', 'tenant', 'client', 'insurer', 'branch', 'status', 'start_date', 'end_date', 'premium_amount')
     list_filter = ('status', 'branch', 'insurer', 'tenant')
     search_fields = ('policy_number', 'client__name', 'insurer__name')
     ordering = ('-start_date',)
-    inlines = [CoveredItemInline]
+    inlines = [CoveredItemInline, EndorsementInline, RenewalInline]
 
 
 @admin.register(CoveredItem)
@@ -76,3 +89,19 @@ class ProposalConversionLogAdmin(admin.ModelAdmin):
     list_display = ('proposal', 'policy', 'performed_by', 'status_before', 'status_after', 'created_at')
     list_filter = ('status_before', 'status_after', 'tenant')
     search_fields = ('proposal__number', 'policy__policy_number', 'idempotency_key')
+
+
+@admin.register(Endorsement)
+class EndorsementAdmin(admin.ModelAdmin):
+    list_display = ('number', 'tenant', 'policy', 'endorsement_type', 'status', 'effective_date', 'premium_delta')
+    list_filter = ('status', 'endorsement_type', 'tenant')
+    search_fields = ('number', 'policy__policy_number', 'description')
+    ordering = ('-effective_date',)
+
+
+@admin.register(Renewal)
+class RenewalAdmin(admin.ModelAdmin):
+    list_display = ('policy', 'tenant', 'target_date', 'status', 'owner_user', 'renewed_policy')
+    list_filter = ('status', 'tenant')
+    search_fields = ('policy__policy_number', 'notes')
+    ordering = ('target_date',)

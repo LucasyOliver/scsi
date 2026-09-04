@@ -5,16 +5,22 @@ Styled with ConcreteOS design system tokens.
 
 import uuid
 from django import forms
+from accounts.models import CustomUser
 from clients.models import Client
 from insurance.models import (
     Coverage,
     CoveredItem,
+    Endorsement,
+    EndorsementStatus,
+    EndorsementType,
     InsuranceBranch,
     ItemType,
     Policy,
     PolicyStatus,
     Proposal,
     ProposalStatus,
+    Renewal,
+    RenewalStatus,
 )
 from insurers.models import Insurer
 
@@ -230,3 +236,62 @@ class CoverageForm(forms.ModelForm):
             'premium_amount': forms.NumberInput(attrs={'class': INPUT_CSS, 'step': '0.01', 'placeholder': '0.00'}),
             'is_active': forms.CheckboxInput(attrs={'class': 'h-4 w-4 rounded border-black/20 text-[#166534] focus:ring-[#166534]'}),
         }
+
+
+class EndorsementForm(forms.ModelForm):
+    '''
+    Form to record an endorsement on an active policy (Sprint 5).
+    '''
+
+    class Meta:
+        model = Endorsement
+        fields = ['policy', 'number', 'endorsement_type', 'status', 'effective_date', 'premium_delta', 'description']
+        widgets = {
+            'policy': forms.Select(attrs={'class': SELECT_CSS}),
+            'number': forms.TextInput(attrs={'class': INPUT_CSS, 'placeholder': 'Ex: 001/2026'}),
+            'endorsement_type': forms.Select(attrs={'class': SELECT_CSS}),
+            'status': forms.Select(attrs={'class': SELECT_CSS}),
+            'effective_date': forms.DateInput(attrs={'class': INPUT_CSS, 'type': 'date'}),
+            'premium_delta': forms.NumberInput(attrs={'class': INPUT_CSS, 'step': '0.01', 'placeholder': '0.00'}),
+            'description': forms.Textarea(attrs={'class': TEXTAREA_CSS, 'rows': 3, 'placeholder': 'Descreva detalhadamente a alteração efetuada na apólice...'}),
+        }
+
+    def __init__(self, tenant=None, policy_id=None, *args, **kwargs):
+        self.tenant = tenant
+        super().__init__(*args, **kwargs)
+        if tenant:
+            self.fields['policy'].queryset = Policy.objects.filter(tenant=tenant)
+        if policy_id:
+            self.fields['policy'].initial = policy_id
+
+
+class RenewalForm(forms.ModelForm):
+    '''
+    Form to schedule, monitor, and record policy renewals (Sprint 5).
+    '''
+
+    class Meta:
+        model = Renewal
+        fields = ['policy', 'target_date', 'status', 'owner_user', 'renewed_policy', 'notes']
+        widgets = {
+            'policy': forms.Select(attrs={'class': SELECT_CSS}),
+            'target_date': forms.DateInput(attrs={'class': INPUT_CSS, 'type': 'date'}),
+            'status': forms.Select(attrs={'class': SELECT_CSS}),
+            'owner_user': forms.Select(attrs={'class': SELECT_CSS}),
+            'renewed_policy': forms.Select(attrs={'class': SELECT_CSS}),
+            'notes': forms.Textarea(attrs={'class': TEXTAREA_CSS, 'rows': 3, 'placeholder': 'Condições de negociação, preferências do segurado, histórico...'}),
+        }
+
+    def __init__(self, tenant=None, policy_id=None, *args, **kwargs):
+        self.tenant = tenant
+        super().__init__(*args, **kwargs)
+        if tenant:
+            self.fields['policy'].queryset = Policy.objects.filter(tenant=tenant)
+            self.fields['renewed_policy'].queryset = Policy.objects.filter(tenant=tenant)
+            self.fields['owner_user'].queryset = CustomUser.objects.filter(
+                tenant_memberships__tenant=tenant,
+                tenant_memberships__is_active=True
+            ).distinct()
+        if policy_id:
+            self.fields['policy'].initial = policy_id
+

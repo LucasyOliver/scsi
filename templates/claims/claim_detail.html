@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block title %}Sinistro #{{ claim.claim_number }} — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-5xl mx-auto">
+  <!-- Top Navigation & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'claims:claim_list' %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+        <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+        <span>Voltar para Sinistros</span>
+      </a>
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">
+          Sinistro #{{ claim.claim_number }}
+        </h1>
+        {% if claim.status == 'OPEN' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-blue-50 text-blue-700">
+          Aberto / Notificado
+        </span>
+        {% elif claim.status == 'UNDER_REVIEW' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-amber-50 text-amber-700">
+          Em Análise / Regulação
+        </span>
+        {% elif claim.status == 'APPROVED' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-emerald-50 text-emerald-700">
+          Aprovado / Aguardando Indenização
+        </span>
+        {% elif claim.status == 'PAID' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-emerald-100 text-emerald-800">
+          Indenizado / Concluído
+        </span>
+        {% elif claim.status == 'REJECTED' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-red-50 text-red-700">
+          Recusado / Negado
+        </span>
+        {% else %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-gray-100 text-gray-700">
+          {{ claim.get_status_display }}
+        </span>
+        {% endif %}
+      </div>
+      <p class="text-xs text-[#6B7280] mt-1 font-mono">ID: {{ claim.id }} | Registrado em: {{ claim.created_at|date:"d/m/Y H:i" }}</p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="{% url 'claims:claim_update' claim.pk %}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-black/10 hover:bg-black/5 text-[#0E0E0E] rounded-[10px] text-xs font-medium transition-colors">
+        <iconify-icon icon="solar:pen-linear" class="text-base"></iconify-icon>
+        <span>Editar Sinistro</span>
+      </a>
+      {% if tenant_membership.is_manager or tenant_membership.is_admin or user.is_superuser %}
+      <a href="{% url 'claims:claim_delete' claim.pk %}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-[#D64545]/20 hover:bg-[#D64545]/5 text-[#D64545] rounded-[10px] text-xs font-medium transition-colors">
+        <iconify-icon icon="solar:trash-bin-trash-linear" class="text-base"></iconify-icon>
+        <span>Remover</span>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Key Metrics Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Valor da Indenização</div>
+      <div class="text-xl font-medium font-mono text-[#0E0E0E] mt-1">
+        R$ {{ claim.amount }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Estimativa / Liquidação</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Franquia Desembolsada</div>
+      <div class="text-xl font-medium font-mono text-[#0E0E0E] mt-1">
+        R$ {{ claim.deductible_paid }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Paga pelo segurado</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Data do Evento</div>
+      <div class="text-xl font-medium text-[#0E0E0E] mt-1">
+        {{ claim.event_date|date:"d/m/Y" }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Ocorrência do sinistro</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Data de Comunicação</div>
+      <div class="text-xl font-medium text-[#0E0E0E] mt-1">
+        {{ claim.reported_at|date:"d/m/Y" }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Aviso às {{ claim.reported_at|date:"H:i" }}</div>
+    </div>
+  </div>
+
+  <!-- Main Details Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Apólice e Segurado -->
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center justify-between">
+        <span class="flex items-center gap-1.5">
+          <iconify-icon icon="solar:shield-check-linear" class="text-base text-[#166534]"></iconify-icon>
+          Apólice Vinculada
+        </span>
+        <a href="{% url 'insurance:policy_detail' claim.policy.pk %}" class="text-[11px] font-medium text-[#166534] hover:underline">
+          Ver Apólice &rarr;
+        </a>
+      </h2>
+
+      <div class="space-y-3 text-xs">
+        <div class="flex justify-between py-1 border-b border-black/5">
+          <span class="text-[#6B7280]">Número da Apólice:</span>
+          <a href="{% url 'insurance:policy_detail' claim.policy.pk %}" class="font-mono font-medium text-[#0E0E0E] hover:text-[#166534]">
+            #{{ claim.policy.policy_number }}
+          </a>
+        </div>
+        <div class="flex justify-between py-1 border-b border-black/5">
+          <span class="text-[#6B7280]">Seguradora:</span>
+          <span class="font-medium text-[#0E0E0E]">{{ claim.policy.insurer.name }}</span>
+        </div>
+        <div class="flex justify-between py-1 border-b border-black/5">
+          <span class="text-[#6B7280]">Ramo de Seguro:</span>
+          <span class="font-medium text-[#0E0E0E]">{{ claim.policy.branch.name }}</span>
+        </div>
+        <div class="flex justify-between py-1 border-b border-black/5">
+          <span class="text-[#6B7280]">Cliente / Segurado:</span>
+          <a href="{% url 'clients:client_detail' claim.policy.client.pk %}" class="font-medium text-[#0E0E0E] hover:text-[#166534]">
+            {{ claim.policy.client.name }}
+          </a>
+        </div>
+        <div class="flex justify-between py-1">
+          <span class="text-[#6B7280]">Vigência da Apólice:</span>
+          <span class="text-[#0E0E0E]">{{ claim.policy.start_date|date:"d/m/Y" }} até {{ claim.policy.end_date|date:"d/m/Y" }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Objeto Segurado -->
+    <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+      <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-1.5">
+        <iconify-icon icon="solar:box-linear" class="text-base text-[#166534]"></iconify-icon>
+        <span>Item Coberto Sinistrado</span>
+      </h2>
+
+      <div class="space-y-3 text-xs">
+        <div class="flex justify-between py-1 border-b border-black/5">
+          <span class="text-[#6B7280]">Descrição do Bem:</span>
+          <span class="font-medium text-[#0E0E0E]">{{ claim.covered_item.description }}</span>
+        </div>
+        <div class="flex justify-between py-1 border-b border-black/5">
+          <span class="text-[#6B7280]">Tipo de Item:</span>
+          <span class="font-medium text-[#0E0E0E]">{{ claim.covered_item.get_item_type_display }}</span>
+        </div>
+        <div class="flex justify-between py-1 border-b border-black/5">
+          <span class="text-[#6B7280]">Identificador / Placa / Chassi:</span>
+          <span class="font-mono text-[#0E0E0E]">{{ claim.covered_item.external_reference|default:"Não informado" }}</span>
+        </div>
+        <div class="flex justify-between py-1">
+          <span class="text-[#6B7280]">Validação de Apólice:</span>
+          <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+            <iconify-icon icon="solar:check-circle-bold"></iconify-icon>
+            Item vinculado à apólice
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Descrição do Ocorrido -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3">
+    <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-1.5">
+      <iconify-icon icon="solar:notes-linear" class="text-base text-[#166534]"></iconify-icon>
+      <span>Dinâmica do Sinistro / Relato do Evento</span>
+    </h2>
+    <div class="text-sm text-[#0E0E0E] whitespace-pre-line leading-relaxed bg-[#F9FAFB] p-4 rounded-[10px] border border-black/5">
+      {{ claim.description }}
+    </div>
+  </div>
+
+  <!-- Observações Internas -->
+  {% if claim.notes %}
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3">
+    <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-1.5">
+      <iconify-icon icon="solar:chat-line-linear" class="text-base text-[#6B7280]"></iconify-icon>
+      <span>Observações Internas / Acompanhamento</span>
+    </h2>
+    <div class="text-sm text-[#6B7280] whitespace-pre-line leading-relaxed bg-[#F9FAFB] p-4 rounded-[10px] border border-black/5">
+      {{ claim.notes }}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

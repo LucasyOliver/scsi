@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}Endosso #{{ endorsement.number }} — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-4xl mx-auto">
+  <!-- Navigation & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <a href="{% url 'insurance:policy_detail' endorsement.policy.pk %}" class="text-xs text-[#6B7280] hover:text-[#0E0E0E] font-medium flex items-center gap-1 mb-2">
+        <iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+        <span>Voltar para Apólice #{{ endorsement.policy.policy_number }}</span>
+      </a>
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">
+          Endosso #{{ endorsement.number }}
+        </h1>
+        {% if endorsement.status == 'ISSUED' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-emerald-50 text-emerald-700">
+          Emitido / Em Vigor
+        </span>
+        {% elif endorsement.status == 'REQUESTED' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-blue-50 text-blue-700">
+          Solicitado à Seguradora
+        </span>
+        {% elif endorsement.status == 'CANCELLED' %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-red-50 text-red-700">
+          Cancelado
+        </span>
+        {% else %}
+        <span class="inline-flex items-center px-2.5 py-1 rounded-[6px] text-xs font-medium bg-gray-100 text-gray-700">
+          {{ endorsement.get_status_display }}
+        </span>
+        {% endif %}
+      </div>
+      <p class="text-xs text-[#6B7280] mt-1 font-mono">Tipo: {{ endorsement.get_endorsement_type_display }} | Registrado em: {{ endorsement.created_at|date:"d/m/Y H:i" }}</p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="{% url 'insurance:endorsement_update' endorsement.pk %}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-black/10 hover:bg-black/5 text-[#0E0E0E] rounded-[10px] text-xs font-medium transition-colors">
+        <iconify-icon icon="solar:pen-linear" class="text-base"></iconify-icon>
+        <span>Editar Endosso</span>
+      </a>
+      {% if tenant_membership.is_manager or tenant_membership.is_admin or user.is_superuser %}
+      <a href="{% url 'insurance:endorsement_delete' endorsement.pk %}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-[#D64545]/20 hover:bg-[#D64545]/5 text-[#D64545] rounded-[10px] text-xs font-medium transition-colors">
+        <iconify-icon icon="solar:trash-bin-trash-linear" class="text-base"></iconify-icon>
+        <span>Remover</span>
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Key Metrics Grid -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Diferencial de Prêmio</div>
+      <div class="text-xl font-medium font-mono mt-1">
+        {% if endorsement.premium_delta > 0 %}
+        <span class="text-[#166534]">+ R$ {{ endorsement.premium_delta }}</span>
+        {% elif endorsement.premium_delta < 0 %}
+        <span class="text-[#D64545]">- R$ {{ endorsement.premium_delta|stringformat:".2f"|slice:"1:" }}</span>
+        {% else %}
+        <span class="text-[#0E0E0E]">R$ 0,00</span>
+        {% endif %}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Variação no prêmio total</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Início da Vigência</div>
+      <div class="text-xl font-medium text-[#0E0E0E] mt-1">
+        {{ endorsement.effective_date|date:"d/m/Y" }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Vigor contratual da alteração</div>
+    </div>
+
+    <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+      <div class="text-xs font-medium text-[#6B7280]">Tipo de Alteração</div>
+      <div class="text-base font-medium text-[#0E0E0E] mt-1 truncate">
+        {{ endorsement.get_endorsement_type_display }}
+      </div>
+      <div class="text-[11px] text-[#6B7280] mt-0.5">Classificação do endosso</div>
+    </div>
+  </div>
+
+  <!-- Policy and Client Info -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4">
+    <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center justify-between">
+      <span class="flex items-center gap-1.5">
+        <iconify-icon icon="solar:shield-check-linear" class="text-base text-[#166534]"></iconify-icon>
+        Apólice Vinculada
+      </span>
+      <a href="{% url 'insurance:policy_detail' endorsement.policy.pk %}" class="text-[11px] font-medium text-[#166534] hover:underline">
+        Ver Apólice Completa &rarr;
+      </a>
+    </h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div class="flex justify-between py-1 border-b border-black/5">
+        <span class="text-[#6B7280]">Número da Apólice:</span>
+        <span class="font-mono font-medium text-[#0E0E0E]">#{{ endorsement.policy.policy_number }}</span>
+      </div>
+      <div class="flex justify-between py-1 border-b border-black/5">
+        <span class="text-[#6B7280]">Cliente / Segurado:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ endorsement.policy.client.name }}</span>
+      </div>
+      <div class="flex justify-between py-1 border-b border-black/5">
+        <span class="text-[#6B7280]">Seguradora:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ endorsement.policy.insurer.name }}</span>
+      </div>
+      <div class="flex justify-between py-1 border-b border-black/5">
+        <span class="text-[#6B7280]">Ramo de Seguro:</span>
+        <span class="font-medium text-[#0E0E0E]">{{ endorsement.policy.branch.name }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Descrição da Alteração -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-3">
+    <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider pb-2 border-b border-black/5 flex items-center gap-1.5">
+      <iconify-icon icon="solar:document-text-linear" class="text-base text-[#166534]"></iconify-icon>
+      <span>Descrição Detalhada do Endosso</span>
+    </h2>
+    <div class="text-sm text-[#0E0E0E] whitespace-pre-line leading-relaxed bg-[#F9FAFB] p-4 rounded-[10px] border border-black/5">
+      {{ endorsement.description }}
+    </div>
+  </div>
+</div>
+{% endblock %}

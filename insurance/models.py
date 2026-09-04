@@ -6,6 +6,7 @@ Fulfills RF-06, RF-07, RF-08, RF-09, RF-10, RF-11, and PRD Sections 19.5 - 19.9.
 
 from decimal import Decimal
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 from base.models import TenantModel
@@ -484,3 +485,202 @@ class ProposalConversionLog(TenantModel):
 
     def __str__(self):
         return f'Conversão Proposta #{self.proposal.number} -> Apólice #{self.policy.policy_number if self.policy else "N/A"}'
+
+
+class EndorsementType(models.TextChoices):
+    '''
+    Endorsement types for insurance policies (PRD Section 19.11).
+    '''
+    MODIFICATION = 'MODIFICATION', 'Alteração Cadastral / Cláusulas'
+    INCLUSION = 'INCLUSION', 'Inclusão de Item ou Cobertura'
+    EXCLUSION = 'EXCLUSION', 'Exclusão de Item ou Cobertura'
+    CANCELLATION = 'CANCELLATION', 'Cancelamento / Rescisão'
+    ADDRESS_CHANGE = 'ADDRESS_CHANGE', 'Alteração de Endereço / Local de Risco'
+    TRANSFER = 'TRANSFER', 'Transferência de Titularidade'
+    OTHER = 'OTHER', 'Outros Endossos'
+
+
+class EndorsementStatus(models.TextChoices):
+    '''
+    Lifecycle statuses for an endorsement.
+    '''
+    DRAFT = 'DRAFT', 'Rascunho'
+    REQUESTED = 'REQUESTED', 'Solicitado à Seguradora'
+    ISSUED = 'ISSUED', 'Emitido / Em Vigor'
+    CANCELLED = 'CANCELLED', 'Cancelado'
+
+
+class Endorsement(TenantModel):
+    '''
+    Policy endorsement (Endosso de apólice) representing contractual changes,
+    additions, exclusions, cancellations, and premium delta (PRD Section 19.11).
+    Scoped to Tenant.
+    '''
+
+    policy = models.ForeignKey(
+        Policy,
+        on_delete=models.PROTECT,
+        related_name='endorsements',
+        verbose_name='Apólice'
+    )
+    number = models.CharField(
+        max_length=50,
+        db_index=True,
+        verbose_name='Número do Endosso'
+    )
+    endorsement_type = models.CharField(
+        max_length=30,
+        choices=EndorsementType.choices,
+        default=EndorsementType.MODIFICATION,
+        verbose_name='Tipo de Endosso'
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=EndorsementStatus.choices,
+        default=EndorsementStatus.DRAFT,
+        db_index=True,
+        verbose_name='Status do Endosso'
+    )
+    effective_date = models.DateField(
+        verbose_name='Início de Vigência do Endosso'
+    )
+    description = models.TextField(
+        verbose_name='Descrição da Alteração'
+    )
+    premium_delta = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        verbose_name='Diferencial de Prêmio (+/- R$)',
+        help_text='Valor a cobrar (positivo) ou a restituir (negativo) ao segurado'
+    )
+
+    class Meta(TenantModel.Meta):
+        verbose_name = 'Endosso'
+        verbose_name_plural = 'Endossos'
+        ordering = ['-effective_date', '-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['tenant', 'policy', 'number'],
+                name='unique_tenant_policy_endorsement_number'
+            )
+        ]
+        indexes = [
+            models.Index(fields=['tenant', 'policy']),
+            models.Index(fields=['tenant', 'number']),
+            models.Index(fields=['tenant', 'status']),
+            models.Index(fields=['tenant', 'effective_date']),
+            models.Index(fields=['tenant', 'created_at']),
+        ]
+
+    def __str__(self):
+        return f'Endosso #{self.number} — Apólice #{self.policy.policy_number}'
+
+    @property
+    def type(self):
+        return self.endorsement_type
+
+    def clean(self):
+        super().clean()
+        if self.tenant_id and self.policy_id:
+            if self.policy.tenant_id != self.tenant_id:
+                raise ValidationError({'policy': 'A apólice informada pertence a outro tenant.'})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+
+class RenewalStatus(models.TextChoices):
+    '''
+    Lifecycle statuses for policy renewal management (PRD Section 19.12).
+    '''
+    PENDING = 'PENDING', 'Pendente / A Iniciar'
+    IN_NEGOTIATION = 'IN_NEGOTIATION', 'Em Negociação'
+    PROPOSAL_SENT = 'PROPOSAL_SENT', 'Proposta Enviada'
+    RENEWED = 'RENEWED', 'Renovada com Sucesso'
+    NOT_RENEWED = 'NOT_RENEWED', 'Não Renovada / Recusada'
+    LOST_COMPETITION = 'LOST_COMPETITION', 'Perdida para Concorrência'
+    CANCELLED = 'CANCELLED', 'Cancelada'
+
+
+class Renewal(TenantModel):
+    '''
+    Policy renewal tracking (Renovação de Apólice).
+    Manages deadlines, producer assignment, status, and linked renewed policy (PRD Section 19.12).
+    Scoped to Tenant.
+    '''
+
+    policy = models.ForeignKey(
+        Policy,
+        on_delete=models.CASCADE,
+        related_name='renewals',
+        verbose_name='Apólice a Renovar'
+    )
+    target_date = models.DateField(
+        db_index=True,
+        verbose_name='Data Alvo de Renovação',
+        help_text='Geralmente coincidente ou anterior à data final de vigência da apólice'
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=RenewalStatus.choices,
+        default=RenewalStatus.PENDING,
+        db_index=True,
+        verbose_name='Status da Renovação'
+    )
+    owner_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='assigned_renewals',
+        verbose_name='Responsável / Produtor'
+    )
+    notes = models.TextField(
+        blank=True,
+        verbose_name='Observações / Histórico da Renovação'
+    )
+    renewed_policy = models.ForeignKey(
+        Policy,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='renewed_from_renewals',
+        verbose_name='Nova Apólice Gerada'
+    )
+
+    class Meta(TenantModel.Meta):
+        verbose_name = 'Renovação'
+        verbose_name_plural = 'Renovações'
+        ordering = ['target_date', '-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['tenant', 'policy'],
+                name='unique_tenant_policy_renewal'
+            )
+        ]
+        indexes = [
+            models.Index(fields=['tenant', 'policy']),
+            models.Index(fields=['tenant', 'target_date']),
+            models.Index(fields=['tenant', 'status']),
+            models.Index(fields=['tenant', 'owner_user']),
+            models.Index(fields=['tenant', 'created_at']),
+        ]
+
+    def __str__(self):
+        return f'Renovação: Apólice #{self.policy.policy_number} (Alvo: {self.target_date})'
+
+    def clean(self):
+        super().clean()
+        if self.tenant_id and self.policy_id:
+            if self.policy.tenant_id != self.tenant_id:
+                raise ValidationError({'policy': 'A apólice informada pertence a outro tenant.'})
+        if self.tenant_id and self.renewed_policy_id:
+            if self.renewed_policy.tenant_id != self.tenant_id:
+                raise ValidationError({'renewed_policy': 'A nova apólice gerada informada pertence a outro tenant.'})
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+

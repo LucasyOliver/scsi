@@ -92,6 +92,12 @@
           <a href="{% url 'insurance:policy_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'policies' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
             Apólices
           </a>
+          <a href="{% url 'claims:claim_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'claims' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
+            Sinistros
+          </a>
+          <a href="{% url 'insurance:renewal_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'renewals' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
+            Renovações
+          </a>
           <a href="{% url 'clients:client_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'clients' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
             Clientes
           </a>

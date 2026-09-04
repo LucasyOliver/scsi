@@ -10,14 +10,20 @@ from django.db import transaction
 from django.utils import timezone
 from accounts.models import CustomUser
 from clients.models import Client, PersonType
+from claims.models import Claim, ClaimStatus
 from insurance.models import (
     Coverage,
     CoveredItem,
+    Endorsement,
+    EndorsementStatus,
+    EndorsementType,
     InsuranceBranch,
     ItemType,
     Policy,
     Proposal,
     ProposalStatus,
+    Renewal,
+    RenewalStatus,
 )
 from insurance.services import ProposalConversionService
 from insurers.models import Insurer
@@ -449,3 +455,83 @@ class Command(BaseCommand):
                     'notes': 'Cotação preliminar para renovação.',
                 }
             )
+
+        # ======================================================================
+        # 11. Sprint 5 — Sinistros, Endossos e Renovações
+        # ======================================================================
+        policy_sp = Policy.objects.filter(tenant=tenant1, policy_number='APO-2026-001').first()
+        if policy_sp:
+            item_corolla = policy_sp.covered_items.first()
+            if item_corolla:
+                # 11.1 Sinistro (Claim)
+                Claim.objects.get_or_create(
+                    tenant=tenant1,
+                    claim_number='SIN-SP-2026-001',
+                    defaults={
+                        'policy': policy_sp,
+                        'covered_item': item_corolla,
+                        'status': ClaimStatus.UNDER_REVIEW,
+                        'event_date': today - timezone.timedelta(days=15),
+                        'reported_at': timezone.now() - timezone.timedelta(days=14),
+                        'amount': Decimal('4850.00'),
+                        'deductible_paid': Decimal('2800.00'),
+                        'description': 'Colisão traseira no trânsito urbano com avarias no para-choque traseiro e tampa do porta-malas.',
+                        'notes': 'Vistoria presencial realizada. Peças originais encomendadas na concessionária autorizada.',
+                    }
+                )
+
+            # 11.2 Endosso (Endorsement)
+            Endorsement.objects.get_or_create(
+                tenant=tenant1,
+                policy=policy_sp,
+                number='END-001/2026',
+                defaults={
+                    'endorsement_type': EndorsementType.INCLUSION,
+                    'status': EndorsementStatus.ISSUED,
+                    'effective_date': today - timezone.timedelta(days=30),
+                    'premium_delta': Decimal('350.00'),
+                    'description': 'Inclusão de condutor adicional com faixa etária de 22 anos e cobertura adicional de vidros completos.',
+                }
+            )
+
+            # 11.3 Renovação (Renewal)
+            Renewal.objects.get_or_create(
+                tenant=tenant1,
+                policy=policy_sp,
+                defaults={
+                    'target_date': policy_sp.end_date,
+                    'status': RenewalStatus.IN_NEGOTIATION,
+                    'owner_user': owner1,
+                    'notes': 'Cliente muito satisfeito. Cotação de renovação enviada mantendo a mesma seguradora com bônus classe 4.',
+                }
+            )
+
+        policy_rj = Policy.objects.filter(tenant=tenant2, policy_number='APO-RJ-2026-010').first()
+        if policy_rj:
+            # Endosso RJ
+            Endorsement.objects.get_or_create(
+                tenant=tenant2,
+                policy=policy_rj,
+                number='END-001/2026',
+                defaults={
+                    'endorsement_type': EndorsementType.MODIFICATION,
+                    'status': EndorsementStatus.ISSUED,
+                    'effective_date': today - timezone.timedelta(days=10),
+                    'premium_delta': Decimal('720.00'),
+                    'description': 'Inclusão de 2 novos beneficiários no plano de saúde PME.',
+                }
+            )
+
+            # Renovação RJ
+            Renewal.objects.get_or_create(
+                tenant=tenant2,
+                policy=policy_rj,
+                defaults={
+                    'target_date': policy_rj.end_date,
+                    'status': RenewalStatus.PENDING,
+                    'owner_user': owner2,
+                    'notes': 'Apresentar proposta de reajuste com antecedência de 45 dias para a diretoria financeira.',
+                }
+            )
+
+        self.stdout.write(self.style.SUCCESS('Carga de sinistros, endossos e renovações concluída com sucesso!'))

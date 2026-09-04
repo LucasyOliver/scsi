@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block title %}Endossos de Apólices — {{ active_tenant.name }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header & Actions -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Endossos de Seguro</h1>
+      <p class="text-sm text-[#6B7280] mt-1">Alterações contratuais, inclusões, exclusões e diferenciais de prêmio.</p>
+    </div>
+
+    <a href="{% url 'insurance:endorsement_create' %}" class="inline-flex items-center gap-2 bg-[#166534] text-white text-xs font-medium px-4 py-2.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm self-start sm:self-auto">
+      <iconify-icon icon="solar:document-add-linear" class="text-base"></iconify-icon>
+      <span>Cadastrar Endosso</span>
+    </a>
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+    <form method="get" class="flex flex-col sm:flex-row items-center gap-3">
+      <div class="relative flex-1 w-full">
+        <iconify-icon icon="solar:magnifer-linear" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280] text-base"></iconify-icon>
+        <input type="text" name="q" value="{{ query }}" placeholder="Pesquisar por nº endosso, apólice, cliente ou descrição..."
+          class="w-full pl-10 pr-4 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#166534] focus:bg-white transition-all">
+      </div>
+
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <select name="type" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Tipo (Todos)</option>
+          {% for val, label in type_choices %}
+          <option value="{{ val }}" {% if current_type == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <select name="status" class="px-3 py-2 bg-[#F9FAFB] border border-black/10 rounded-[10px] text-xs text-[#0E0E0E] focus:outline-none focus:ring-2 focus:ring-[#166534]">
+          <option value="">Status (Todos)</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if current_status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <button type="submit" class="px-4 py-2 bg-[#0E0E0E] hover:bg-black/80 text-white rounded-[10px] text-xs font-medium transition-colors">
+          Filtrar
+        </button>
+
+        {% if query or current_status or current_type or current_policy_id %}
+        <a href="{% url 'insurance:endorsement_list' %}" class="px-3 py-2 text-xs text-[#6B7280] hover:text-[#0E0E0E] transition-colors">
+          Limpar
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Endorsements Table -->
+  <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-[#F9FAFB] border-b border-black/5 text-xs font-medium text-[#6B7280] uppercase tracking-wider">
+          <tr>
+            <th class="px-6 py-4">Nº Endosso</th>
+            <th class="px-6 py-4">Apólice / Seguradora</th>
+            <th class="px-6 py-4">Cliente / Segurado</th>
+            <th class="px-6 py-4">Tipo de Endosso</th>
+            <th class="px-6 py-4">Vigência</th>
+            <th class="px-6 py-4">Diferencial Prêmio</th>
+            <th class="px-6 py-4">Status</th>
+            <th class="px-6 py-4 text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5">
+          {% for endorsement in endorsements %}
+          <tr class="hover:bg-gray-50/60 transition-colors">
+            <td class="px-6 py-4">
+              <a href="{% url 'insurance:endorsement_detail' endorsement.pk %}" class="font-medium font-mono text-[#0E0E0E] hover:text-[#166534] transition-colors">
+                #{{ endorsement.number }}
+              </a>
+            </td>
+
+            <td class="px-6 py-4 text-xs">
+              <a href="{% url 'insurance:policy_detail' endorsement.policy.pk %}" class="font-medium font-mono text-[#0E0E0E] hover:text-[#166534]">
+                Apólice #{{ endorsement.policy.policy_number }}
+              </a>
+              <div class="text-[#6B7280]">{{ endorsement.policy.insurer.name }}</div>
+            </td>
+
+            <td class="px-6 py-4">
+              <a href="{% url 'clients:client_detail' endorsement.policy.client.pk %}" class="text-[#0E0E0E] hover:text-[#166534] font-medium text-xs">
+                {{ endorsement.policy.client.name }}
+              </a>
+            </td>
+
+            <td class="px-6 py-4 text-xs text-[#0E0E0E]">
+              {{ endorsement.get_endorsement_type_display }}
+            </td>
+
+            <td class="px-6 py-4 text-xs text-[#6B7280]">
+              {{ endorsement.effective_date|date:"d/m/Y" }}
+            </td>
+
+            <td class="px-6 py-4 font-mono text-xs font-medium">
+              {% if endorsement.premium_delta > 0 %}
+              <span class="text-[#166534]">+ R$ {{ endorsement.premium_delta }}</span>
+              {% elif endorsement.premium_delta < 0 %}
+              <span class="text-[#D64545]">- R$ {{ endorsement.premium_delta|stringformat:".2f"|slice:"1:" }}</span>
+              {% else %}
+              <span class="text-[#6B7280]">R$ 0,00</span>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4">
+              {% if endorsement.status == 'ISSUED' %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#166534] font-medium bg-emerald-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:check-circle-bold" class="text-xs"></iconify-icon>
+                <span>Emitido</span>
+              </span>
+              {% elif endorsement.status == 'REQUESTED' %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#2563EB] font-medium bg-blue-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:clock-circle-linear" class="text-xs"></iconify-icon>
+                <span>Solicitado</span>
+              </span>
+              {% elif endorsement.status == 'CANCELLED' %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#D64545] font-medium bg-red-50 px-2 py-0.5 rounded-[6px]">
+                <span>Cancelado</span>
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1 text-xs text-[#6B7280] font-medium bg-gray-100 px-2 py-0.5 rounded-[6px]">
+                <span>{{ endorsement.get_status_display }}</span>
+              </span>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4 text-right">
+              <div class="flex items-center justify-end gap-2">
+                <a href="{% url 'insurance:endorsement_detail' endorsement.pk %}" title="Ver detalhes" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:eye-linear" class="text-sm"></iconify-icon>
+                </a>
+                <a href="{% url 'insurance:endorsement_update' endorsement.pk %}" title="Editar" class="p-1.5 rounded-[6px] bg-black/5 hover:bg-black/10 text-[#0E0E0E] transition-colors">
+                  <iconify-icon icon="solar:pen-linear" class="text-sm"></iconify-icon>
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="8" class="px-6 py-12 text-center text-[#6B7280]">
+              <div class="max-w-xs mx-auto space-y-2">
+                <iconify-icon icon="solar:document-text-linear" class="text-3xl text-black/20"></iconify-icon>
+                <p class="text-sm font-medium text-[#0E0E0E]">Nenhum endosso registrado</p>
+                <p class="text-xs text-[#6B7280]">Não foram encontrados endossos para os filtros selecionados.</p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% include 'includes/pagination.html' %}
+  </div>
+</div>
+{% endblock %}
