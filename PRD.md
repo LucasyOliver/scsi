@@ -2428,12 +2428,12 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 9 — Relatórios e exports
 
-- [ ] Criar `ReportJob`.
-- [ ] Criar filtros.
-- [ ] Criar CSV.
-- [ ] Criar PDF via ReportLab.
-- [ ] Implementar Celery para exports pesados.
-- [ ] Criar notificação de conclusão.
+- [X] Criar `ReportJob`.
+- [X] Criar filtros.
+- [X] Criar CSV.
+- [X] Criar PDF via ReportLab.
+- [X] Implementar Celery para exports pesados.
+- [X] Criar notificação de conclusão.
 
 ### Sprint 10 — Dashboard
 

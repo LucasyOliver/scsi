@@ -61,6 +61,8 @@ INSTALLED_APPS = [
     'crm.apps.CrmConfig',
     'commissions.apps.CommissionsConfig',
     'files.apps.FilesConfig',
+    'notifications.apps.NotificationsConfig',
+    'reports.apps.ReportsConfig',
 ]
 
 AUTH_USER_MODEL = 'accounts.CustomUser'
@@ -95,6 +97,8 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 # Multi-tenant context processor
                 'tenants.context_processors.tenant_context',
+                # Internal notifications context processor
+                'notifications.context_processors.notifications_context',
             ],
         },
     },

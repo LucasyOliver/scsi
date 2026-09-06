@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+
+{% block title %}Relatórios e Exportações — SCSI{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Relatórios & Exportações</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-xs font-medium bg-black/5 text-[#0E0E0E]">
+          Módulo Gerencial
+        </span>
+      </div>
+      <p class="text-xs text-[#6B7280] mt-1">
+        Extração de dados tabulares (CSV) e documentos diagramados (PDF via ReportLab) com processamento assíncrono via Celery.
+      </p>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="flex items-center gap-3 text-xs">
+      <div class="bg-white rounded-[10px] card-shadow card-border px-3 py-2 text-center">
+        <span class="text-[#6B7280] block text-[11px]">Total de Jobs</span>
+        <span class="font-bold text-[#0E0E0E] text-sm">{{ total_jobs_count }}</span>
+      </div>
+      <div class="bg-white rounded-[10px] card-shadow card-border px-3 py-2 text-center">
+        <span class="text-[#166534] block text-[11px]">Concluídos</span>
+        <span class="font-bold text-[#166534] text-sm">{{ completed_jobs_count }}</span>
+      </div>
+      {% if pending_jobs_count > 0 %}
+      <div class="bg-white rounded-[10px] card-shadow card-border px-3 py-2 text-center border-amber-200 bg-amber-50/50">
+        <span class="text-amber-700 block text-[11px]">Em Fila</span>
+        <span class="font-bold text-amber-700 text-sm">{{ pending_jobs_count }}</span>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Generate Report Form Card -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-5">
+    <div class="flex items-center justify-between pb-3 border-b border-black/5">
+      <div class="flex items-center gap-2">
+        <iconify-icon icon="solar:document-add-linear" class="text-[#166534] text-lg"></iconify-icon>
+        <h2 class="text-sm font-medium text-[#0E0E0E]">Nova Emissão de Relatório</h2>
+      </div>
+      <span class="text-[11px] text-[#6B7280]">Isolamento multi-tenant estrito aplicado</span>
+    </div>
+
+    <form method="post" action="{% url 'reports:report_generate' %}" class="space-y-4">
+      {% csrf_token %}
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Report Type -->
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] mb-1">
+            {{ form.report_type.label }} *
+          </label>
+          {{ form.report_type }}
+        </div>
+
+        <!-- Export Format -->
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] mb-1">
+            {{ form.export_format.label }} *
+          </label>
+          {{ form.export_format }}
+        </div>
+
+        <!-- Status Filter -->
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] mb-1">
+            {{ form.status.label }}
+          </label>
+          {{ form.status }}
+        </div>
+
+        <!-- Date Range From -->
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] mb-1">
+            {{ form.date_from.label }}
+          </label>
+          {{ form.date_from }}
+        </div>
+
+        <!-- Date Range To -->
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] mb-1">
+            {{ form.date_to.label }}
+          </label>
+          {{ form.date_to }}
+        </div>
+
+        <!-- Insurer -->
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] mb-1">
+            {{ form.insurer.label }}
+          </label>
+          {{ form.insurer }}
+        </div>
+
+        <!-- Branch -->
+        <div>
+          <label class="block text-xs font-medium text-[#0E0E0E] mb-1">
+            {{ form.branch.label }}
+          </label>
+          {{ form.branch }}
+        </div>
+      </div>
+
+      <!-- Execution Mode: Celery -->
+      <div class="pt-2 border-t border-black/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+          {{ form.run_async }}
+          <div>
+            <label for="{{ form.run_async.id_for_label }}" class="text-xs font-medium text-[#0E0E0E] cursor-pointer">
+              {{ form.run_async.label }}
+            </label>
+            <p class="text-[11px] text-[#6B7280]">{{ form.run_async.help_text }}</p>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="inline-flex items-center justify-center gap-1.5 bg-[#0E0E0E] hover:bg-black/80 text-white text-xs font-medium px-5 py-2.5 rounded-[10px] transition-colors shadow-sm"
+        >
+          <iconify-icon icon="solar:play-linear" class="text-base"></iconify-icon>
+          <span>Processar Relatório</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Recent Export Jobs History -->
+  <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+    <div class="p-4 border-b border-black/5 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <iconify-icon icon="solar:history-linear" class="text-[#166534] text-base"></iconify-icon>
+        <h2 class="text-sm font-medium text-[#0E0E0E]">Histórico de Relatórios e Exportações</h2>
+      </div>
+      <span class="text-xs text-[#6B7280]">Últimos relatórios solicitados</span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-black/5 bg-[#FBFBFB] text-[11px] font-medium text-[#6B7280] uppercase tracking-wider">
+            <th class="py-3 px-4">Relatório / Formato</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4">Registros</th>
+            <th class="py-3 px-4">Tamanho</th>
+            <th class="py-3 px-4">Solicitante</th>
+            <th class="py-3 px-4">Data/Hora</th>
+            <th class="py-3 px-4 text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5 text-xs">
+          {% for job in recent_jobs %}
+          <tr class="hover:bg-black/[0.01] transition-colors" id="job-row-{{ job.pk }}">
+            <!-- Type & Format -->
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-[8px] bg-black/5 flex items-center justify-center flex-shrink-0 text-base
+                  {% if job.export_format == 'PDF' %}text-[#D64545]{% else %}text-[#166534]{% endif %}">
+                  <iconify-icon icon="{% if job.export_format == 'PDF' %}solar:file-text-linear{% else %}solar:table-linear{% endif %}"></iconify-icon>
+                </div>
+                <div>
+                  <p class="font-medium text-[#0E0E0E]">{{ job.get_report_type_display }}</p>
+                  <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium 
+                    {% if job.export_format == 'PDF' %}bg-[#D64545]/10 text-[#D64545]{% else %}bg-[#166534]/10 text-[#166534]{% endif %}">
+                    {{ job.export_format }}
+                  </span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Status -->
+            <td class="py-3.5 px-4">
+              {% if job.status == 'COMPLETED' %}
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium text-[#166534] bg-[#166534]/10 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:check-circle-bold"></iconify-icon>
+                <span>Concluído</span>
+              </span>
+              {% elif job.status == 'PROCESSING' %}
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium text-[#4A90E2] bg-[#4A90E2]/10 px-2 py-0.5 rounded-[6px] animate-pulse">
+                <iconify-icon icon="solar:refresh-circle-linear" class="animate-spin"></iconify-icon>
+                <span>Processando</span>
+              </span>
+              {% elif job.status == 'PENDING' %}
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-[6px]">
+                <iconify-icon icon="solar:clock-circle-linear"></iconify-icon>
+                <span>Na Fila</span>
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-1 text-[11px] font-medium text-[#D64545] bg-[#D64545]/10 px-2 py-0.5 rounded-[6px]" title="{{ job.error_message }}">
+                <iconify-icon icon="solar:close-circle-bold"></iconify-icon>
+                <span>Falhou</span>
+              </span>
+              {% endif %}
+            </td>
+
+            <!-- Row Count -->
+            <td class="py-3.5 px-4 font-mono text-[#0E0E0E]">
+              {% if job.status == 'COMPLETED' %}
+              {{ job.row_count }} linha{{ job.row_count|pluralize:"s" }}
+              {% else %}
+              —
+              {% endif %}
+            </td>
+
+            <!-- File Size -->
+            <td class="py-3.5 px-4 font-mono text-[#6B7280]">
+              {{ job.file_size_display }}
+            </td>
+
+            <!-- Requester -->
+            <td class="py-3.5 px-4">
+              <span class="text-[#0E0E0E] font-medium">{{ job.user.get_short_name }}</span>
+            </td>
+
+            <!-- Created At -->
+            <td class="py-3.5 px-4 text-[#6B7280]">
+              {{ job.created_at|date:"d/m/Y H:i" }}
+            </td>
+
+            <!-- Actions -->
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center justify-end gap-2">
+                {% if job.status == 'COMPLETED' %}
+                <a
+                  href="{{ job.get_download_url }}"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#166534] bg-[#166534]/10 hover:bg-[#166534]/20 rounded-[8px] transition-colors"
+                  title="Baixar arquivo seguro"
+                >
+                  <iconify-icon icon="solar:download-minimalistic-linear"></iconify-icon>
+                  <span>Baixar</span>
+                </a>
+                {% endif %}
+
+                <form
+                  method="post"
+                  action="{{ job.get_delete_url }}"
+                  class="inline-block"
+                  onsubmit="return confirm('Deseja realmente remover este registro de relatório?');"
+                >
+                  {% csrf_token %}
+                  <button
+                    type="submit"
+                    class="p-1 text-[#6B7280] hover:text-[#D64545] hover:bg-black/5 rounded-[6px] transition-colors"
+                    title="Excluir"
+                  >
+                    <iconify-icon icon="solar:trash-bin-trash-linear" class="text-base"></iconify-icon>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="py-10 px-4 text-center">
+              <div class="max-w-xs mx-auto space-y-2">
+                <div class="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center mx-auto text-[#6B7280] text-lg">
+                  <iconify-icon icon="solar:document-text-linear"></iconify-icon>
+                </div>
+                <h3 class="text-xs font-medium text-[#0E0E0E]">Nenhum relatório emitido</h3>
+                <p class="text-[11px] text-[#6B7280]">
+                  Configure os filtros acima e clique em "Processar Relatório" para iniciar sua primeira exportação.
+                </p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

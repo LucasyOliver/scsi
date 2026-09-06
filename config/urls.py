@@ -28,6 +28,8 @@ urlpatterns = [
     path('crm/', include('crm.urls')),
     path('commissions/', include('commissions.urls')),
     path('files/', include('files.urls')),
+    path('reports/', include('reports.urls')),
+    path('notifications/', include('notifications.urls')),
 
     # Root redirect
     path('', lambda request: redirect('tenants:dashboard'), name='root'),

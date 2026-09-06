@@ -109,6 +109,11 @@
           <a href="{% url 'files:attachment_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'files' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
             Documentos
           </a>
+          {% if not tenant_membership.is_operational or user.is_superuser %}
+          <a href="{% url 'reports:report_dashboard' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'reports' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
+            Relatórios
+          </a>
+          {% endif %}
           <a href="{% url 'clients:client_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'clients' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
             Clientes
           </a>
@@ -125,8 +130,15 @@
           {% endif %}
         </nav>
 
-        <!-- User Profile Dropdown -->
+        <!-- Notifications Bell & User Profile Dropdown -->
         <div class="flex items-center gap-3 pl-4 border-l border-black/10">
+          <a href="{% url 'notifications:notification_list' %}" class="relative p-1.5 text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 rounded-[8px] transition-colors" title="Notificações">
+            <iconify-icon icon="solar:bell-linear" class="text-xl"></iconify-icon>
+            {% if unread_notifications_count > 0 %}
+            <span class="absolute top-1 right-1 w-2 h-2 bg-[#166534] rounded-full ring-2 ring-white"></span>
+            {% endif %}
+          </a>
+
           <a href="{% url 'accounts:profile' %}" class="flex items-center gap-2 text-sm font-medium text-[#0E0E0E] hover:text-[#166534] transition-colors">
             <div class="w-8 h-8 rounded-full bg-black/5 border border-black/10 flex items-center justify-center text-xs font-semibold text-[#0E0E0E]">
               {{ user.first_name|default:user.email|slice:":1"|upper }}
