@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     'claims.apps.ClaimsConfig',
     'crm.apps.CrmConfig',
     'commissions.apps.CommissionsConfig',
+    'files.apps.FilesConfig',
 ]
 
 AUTH_USER_MODEL = 'accounts.CustomUser'
@@ -163,9 +164,14 @@ STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / env('STATIC_ROOT', default='staticfiles')
 STATICFILES_DIRS = [BASE_DIR / 'static'] if (BASE_DIR / 'static').exists() else []
 
-# Media files (Protected storage - see ADR-007)
+# Media files (Protected storage - see ADR-007 and ADR-014)
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / env('MEDIA_ROOT', default='media')
+FILE_MAX_SIZE_BYTES = env.int('FILE_MAX_SIZE_BYTES', default=10 * 1024 * 1024)  # 10 MB default (Sprint 8)
+FILE_ALLOWED_EXTENSIONS = env.list(
+    'FILE_ALLOWED_EXTENSIONS',
+    default=['pdf', 'jpg', 'jpeg', 'png', 'webp', 'docx', 'doc', 'xlsx', 'xls', 'csv', 'txt']
+)
 
 # Email Configuration
 EMAIL_BACKEND = env('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')

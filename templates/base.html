@@ -106,6 +106,9 @@
             Comissões
           </a>
           {% endif %}
+          <a href="{% url 'files:attachment_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'files' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
+            Documentos
+          </a>
           <a href="{% url 'clients:client_list' %}" class="hover:text-[#0E0E0E] transition-colors {% if 'clients' in request.path %}text-[#0E0E0E] font-semibold{% endif %}">
             Clientes
           </a>

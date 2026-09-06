@@ -27,6 +27,7 @@ urlpatterns = [
     path('claims/', include('claims.urls')),
     path('crm/', include('crm.urls')),
     path('commissions/', include('commissions.urls')),
+    path('files/', include('files.urls')),
 
     # Root redirect
     path('', lambda request: redirect('tenants:dashboard'), name='root'),

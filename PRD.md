@@ -2415,14 +2415,14 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 8 — Arquivos/media
 
-- [ ] Criar `Attachment`.
-- [ ] Implementar upload protegido.
-- [ ] Implementar validação de tamanho.
-- [ ] Implementar allowlist de tipos.
-- [ ] Implementar nomes seguros.
-- [ ] Implementar download autorizado.
-- [ ] Implementar path traversal protection.
-- [ ] Criar volume de mídia.
+- [X] Criar `Attachment`.
+- [X] Implementar upload protegido.
+- [X] Implementar validação de tamanho.
+- [X] Implementar allowlist de tipos.
+- [X] Implementar nomes seguros.
+- [X] Implementar download autorizado.
+- [X] Implementar path traversal protection.
+- [X] Criar volume de mídia.
 
 **Aceite:** URL direta de mídia não expõe arquivo sem autorização.
 

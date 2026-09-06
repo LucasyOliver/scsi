@@ -1,0 +1,237 @@
+{% extends 'base.html' %}
+
+{% block title %}Documentos e Anexos — SCSI{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-7xl mx-auto">
+  <!-- Top Navigation / Title -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-3">
+        <h1 class="text-2xl font-medium tracking-tight text-[#0E0E0E]">Documentos & Anexos</h1>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-xs font-medium bg-black/5 text-[#0E0E0E]">
+          {{ total_attachments }} registro{{ total_attachments|pluralize:"s" }}
+        </span>
+      </div>
+      <p class="text-xs text-[#6B7280] mt-1">
+        Repositório privado com criptografia de integridade SHA-256 e entrega sob demanda autorizada (ADR-007).
+      </p>
+    </div>
+  </div>
+
+  <!-- Search & Entity Filter Bar -->
+  <div class="bg-white rounded-[14px] card-shadow card-border p-4">
+    <form method="get" class="flex flex-col sm:flex-row gap-3 items-center justify-between">
+      <div class="flex-1 flex flex-col sm:flex-row gap-3 w-full">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <iconify-icon icon="solar:magnifer-linear" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280] text-base"></iconify-icon>
+          <input
+            type="text"
+            name="q"
+            value="{{ search_query }}"
+            placeholder="Buscar por nome do arquivo ou descrição..."
+            class="w-full pl-10 pr-4 py-2 text-xs border border-black/10 rounded-[10px] focus:outline-none focus:ring-1 focus:ring-[#166534] bg-[#FBFBFB] focus:bg-white transition-colors"
+          />
+        </div>
+
+        <!-- Entity Filter -->
+        <div class="w-full sm:w-48">
+          <select
+            name="entity"
+            onchange="this.form.submit()"
+            class="w-full px-3 py-2 text-xs border border-black/10 rounded-[10px] focus:outline-none focus:ring-1 focus:ring-[#166534] bg-[#FBFBFB] text-[#0E0E0E]"
+          >
+            <option value="">Todas as Entidades</option>
+            {% for code, label in supported_entities %}
+            <option value="{{ code }}" {% if selected_entity == code %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <button
+          type="submit"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 bg-[#0E0E0E] hover:bg-black/80 text-white text-xs font-medium px-4 py-2 rounded-[10px] transition-colors"
+        >
+          <iconify-icon icon="solar:filter-linear"></iconify-icon>
+          <span>Filtrar</span>
+        </button>
+        {% if search_query or selected_entity %}
+        <a
+          href="{% url 'files:attachment_list' %}"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-1 border border-black/10 text-[#6B7280] hover:text-[#0E0E0E] text-xs font-medium px-3 py-2 rounded-[10px] transition-colors"
+        >
+          <span>Limpar</span>
+        </a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+
+  <!-- Attachments Table -->
+  <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-black/5 bg-[#FBFBFB] text-[11px] font-medium text-[#6B7280] uppercase tracking-wider">
+            <th class="py-3 px-4">Arquivo</th>
+            <th class="py-3 px-4">Vínculo</th>
+            <th class="py-3 px-4">Tamanho</th>
+            <th class="py-3 px-4">Integridade (SHA-256)</th>
+            <th class="py-3 px-4">Enviado por</th>
+            <th class="py-3 px-4 text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-black/5 text-xs">
+          {% for attachment in attachments %}
+          <tr class="hover:bg-black/[0.01] transition-colors">
+            <!-- File Info -->
+            <td class="py-3.5 px-4">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-[8px] bg-black/5 flex items-center justify-center flex-shrink-0 text-[#166534] text-base">
+                  <iconify-icon icon="{{ attachment.icon_name }}"></iconify-icon>
+                </div>
+                <div class="min-w-0">
+                  <p class="font-medium text-[#0E0E0E] truncate max-w-xs" title="{{ attachment.original_name }}">
+                    {{ attachment.original_name }}
+                  </p>
+                  {% if attachment.description %}
+                  <p class="text-[11px] text-[#6B7280] truncate max-w-xs">{{ attachment.description }}</p>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+
+            <!-- Linked Entity -->
+            <td class="py-3.5 px-4">
+              {% if attachment.content_object %}
+              <div class="space-y-0.5">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[10px] font-medium bg-black/5 text-[#0E0E0E]">
+                  {{ attachment.content_type.name|capfirst }}
+                </span>
+                <p class="text-[11px] text-[#6B7280] truncate max-w-[180px]">
+                  {{ attachment.content_object }}
+                </p>
+              </div>
+              {% else %}
+              <span class="text-[#6B7280] text-[11px]">Registro #{{ attachment.object_id }}</span>
+              {% endif %}
+            </td>
+
+            <!-- Size & MIME -->
+            <td class="py-3.5 px-4">
+              <span class="font-mono text-[#0E0E0E]">{{ attachment.size_display }}</span>
+              <p class="text-[10px] text-[#6B7280] uppercase">{{ attachment.mime_type }}</p>
+            </td>
+
+            <!-- SHA-256 -->
+            <td class="py-3.5 px-4">
+              <span class="font-mono text-[10px] text-[#6B7280] bg-black/5 px-2 py-1 rounded-[6px] select-all" title="{{ attachment.checksum }}">
+                {{ attachment.checksum|slice:":12" }}...
+              </span>
+            </td>
+
+            <!-- Uploader & Date -->
+            <td class="py-3.5 px-4">
+              <p class="text-[#0E0E0E] font-medium">
+                {{ attachment.uploaded_by.get_short_name|default:attachment.uploaded_by.email|default:"Sistema" }}
+              </p>
+              <p class="text-[11px] text-[#6B7280]">{{ attachment.created_at|date:"d/m/Y H:i" }}</p>
+            </td>
+
+            <!-- Actions -->
+            <td class="py-3.5 px-4 text-right">
+              <div class="inline-flex items-center justify-end gap-1.5">
+                {% if attachment.is_previewable %}
+                <a
+                  href="{{ attachment.get_preview_url }}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="p-1.5 text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 rounded-[8px] transition-colors"
+                  title="Visualizar em nova aba"
+                >
+                  <iconify-icon icon="solar:eye-linear" class="text-base"></iconify-icon>
+                </a>
+                {% endif %}
+                <a
+                  href="{{ attachment.get_download_url }}"
+                  class="p-1.5 text-[#166534] hover:bg-[#166534]/10 rounded-[8px] transition-colors"
+                  title="Baixar arquivo seguro"
+                >
+                  <iconify-icon icon="solar:download-minimalistic-linear" class="text-base"></iconify-icon>
+                </a>
+
+                {% if tenant_membership.is_manager or user.is_superuser or tenant_membership.is_admin %}
+                <form
+                  method="post"
+                  action="{{ attachment.get_delete_url }}"
+                  class="inline-block"
+                  onsubmit="return confirm('Deseja realmente excluir este anexo permanentemente?');"
+                >
+                  {% csrf_token %}
+                  <button
+                    type="submit"
+                    class="p-1.5 text-[#D64545] hover:bg-[#D64545]/10 rounded-[8px] transition-colors"
+                    title="Excluir anexo"
+                  >
+                    <iconify-icon icon="solar:trash-bin-trash-linear" class="text-base"></iconify-icon>
+                  </button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="6" class="py-12 px-4 text-center">
+              <div class="max-w-xs mx-auto space-y-2">
+                <div class="w-12 h-12 rounded-full bg-black/5 flex items-center justify-center mx-auto text-[#6B7280] text-xl">
+                  <iconify-icon icon="solar:folder-with-files-linear"></iconify-icon>
+                </div>
+                <h3 class="text-sm font-medium text-[#0E0E0E]">Nenhum arquivo encontrado</h3>
+                <p class="text-xs text-[#6B7280]">
+                  {% if search_query or selected_entity %}
+                  Nenhum anexo corresponde aos filtros aplicados.
+                  {% else %}
+                  Nenhum documento foi anexado aos registros desta corretora ainda.
+                  {% endif %}
+                </p>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if is_paginated %}
+    <div class="p-4 border-t border-black/5 flex items-center justify-between text-xs text-[#6B7280]">
+      <div>
+        Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+      </div>
+      <div class="flex items-center gap-2">
+        {% if page_obj.has_previous %}
+        <a
+          href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_entity %}&entity={{ selected_entity }}{% endif %}"
+          class="px-3 py-1.5 border border-black/10 rounded-[8px] hover:bg-black/5 text-[#0E0E0E]"
+        >
+          Anterior
+        </a>
+        {% endif %}
+        {% if page_obj.has_next %}
+        <a
+          href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}{% if selected_entity %}&entity={{ selected_entity }}{% endif %}"
+          class="px-3 py-1.5 border border-black/10 rounded-[8px] hover:bg-black/5 text-[#0E0E0E]"
+        >
+          Próxima
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

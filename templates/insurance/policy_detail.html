@@ -380,5 +380,8 @@
     <p class="text-xs text-[#6B7280] whitespace-pre-line">{{ policy.notes }}</p>
   </div>
   {% endif %}
+
+  <!-- Documentos e Anexos (Sprint 8) -->
+  {% include 'files/_attachment_widget.html' with target_object=policy content_type='policy' %}
 </div>
 {% endblock %}

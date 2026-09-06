@@ -1,0 +1,156 @@
+{% load file_tags %}
+
+{% get_object_attachments target_object as object_attachments %}
+{% get_attachment_upload_form as upload_form %}
+{% can_upload_files target_object as user_can_upload %}
+
+<div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4" id="attachment-widget">
+  <!-- Widget Header -->
+  <div class="flex items-center justify-between pb-3 border-b border-black/5">
+    <div class="flex items-center gap-2">
+      <iconify-icon icon="solar:folder-with-files-linear" class="text-[#166534] text-lg"></iconify-icon>
+      <h2 class="text-sm font-medium text-[#0E0E0E]">Documentos & Anexos</h2>
+      <span class="inline-flex items-center px-2 py-0.5 rounded-[6px] text-xs font-medium bg-black/5 text-[#0E0E0E]">
+        {{ object_attachments|length }}
+      </span>
+    </div>
+
+    {% if user_can_upload %}
+    <button
+      type="button"
+      onclick="document.getElementById('upload-form-container').classList.toggle('hidden')"
+      class="inline-flex items-center gap-1.5 bg-[#0E0E0E] hover:bg-black/80 text-white text-xs font-medium px-3 py-1.5 rounded-[10px] transition-colors shadow-sm"
+    >
+      <iconify-icon icon="solar:upload-minimalistic-linear"></iconify-icon>
+      <span>Anexar Arquivo</span>
+    </button>
+    {% endif %}
+  </div>
+
+  <!-- Upload Form (Collapsible) -->
+  {% if user_can_upload %}
+  <div id="upload-form-container" class="hidden bg-[#FBFBFB] border border-black/10 rounded-[12px] p-4 transition-all">
+    <form
+      method="post"
+      action="{% url 'files:attachment_upload' %}"
+      enctype="multipart/form-data"
+      class="space-y-3"
+    >
+      {% csrf_token %}
+      <input type="hidden" name="content_type" value="{{ content_type }}">
+      <input type="hidden" name="object_id" value="{{ target_object.pk }}">
+      <input type="hidden" name="next" value="{{ request.path }}">
+
+      <div>
+        <label class="block text-xs font-medium text-[#0E0E0E] mb-1">Selecionar Documento</label>
+        {{ upload_form.file }}
+        <p class="text-[11px] text-[#6B7280] mt-1">{{ upload_form.file.help_text }}</p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-[#0E0E0E] mb-1">Descrição / Finalidade (opcional)</label>
+        {{ upload_form.description }}
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          onclick="document.getElementById('upload-form-container').classList.add('hidden')"
+          class="px-3 py-1.5 text-xs text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 rounded-[8px] transition-colors"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          class="inline-flex items-center gap-1.5 bg-[#166534] hover:bg-[#166534]/90 text-white text-xs font-medium px-4 py-1.5 rounded-[10px] transition-colors shadow-sm"
+        >
+          <iconify-icon icon="solar:check-circle-linear"></iconify-icon>
+          <span>Salvar Anexo</span>
+        </button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <!-- Attachments List -->
+  {% if object_attachments %}
+  <div class="divide-y divide-black/5">
+    {% for att in object_attachments %}
+    {% can_delete_file att as user_can_delete %}
+    <div class="py-3 flex items-center justify-between gap-3 group">
+      <!-- File Details -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-[8px] bg-black/5 flex items-center justify-center flex-shrink-0 text-[#166534] text-base">
+          <iconify-icon icon="{{ att.icon_name }}"></iconify-icon>
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-medium text-[#0E0E0E] truncate" title="{{ att.original_name }}">
+            {{ att.original_name }}
+          </p>
+          <div class="flex items-center gap-2 text-[11px] text-[#6B7280]">
+            {% if att.description %}
+            <span>{{ att.description }}</span>
+            <span>•</span>
+            {% endif %}
+            <span class="font-mono">{{ att.size_display }}</span>
+            <span>•</span>
+            <span>{{ att.created_at|date:"d/m/Y H:i" }}</span>
+            {% if att.uploaded_by %}
+            <span>•</span>
+            <span>{{ att.uploaded_by.get_short_name }}</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-1 flex-shrink-0">
+        {% if att.is_previewable %}
+        <a
+          href="{{ att.get_preview_url }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Visualizar em nova aba"
+          class="p-1.5 text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 rounded-[8px] transition-colors"
+        >
+          <iconify-icon icon="solar:eye-linear" class="text-base"></iconify-icon>
+        </a>
+        {% endif %}
+        <a
+          href="{{ att.get_download_url }}"
+          title="Download seguro"
+          class="p-1.5 text-[#166534] hover:bg-[#166534]/10 rounded-[8px] transition-colors"
+        >
+          <iconify-icon icon="solar:download-minimalistic-linear" class="text-base"></iconify-icon>
+        </a>
+        {% if user_can_delete %}
+        <form
+          method="post"
+          action="{{ att.get_delete_url }}"
+          onsubmit="return confirm('Deseja realmente remover este anexo?');"
+          class="inline-block"
+        >
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button
+            type="submit"
+            title="Excluir anexo"
+            class="p-1.5 text-[#D64545] hover:bg-[#D64545]/10 rounded-[8px] transition-colors"
+          >
+            <iconify-icon icon="solar:trash-bin-trash-linear" class="text-base"></iconify-icon>
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="py-6 text-center space-y-2">
+    <div class="w-10 h-10 rounded-full bg-black/5 flex items-center justify-center mx-auto text-[#6B7280] text-lg">
+      <iconify-icon icon="solar:document-linear"></iconify-icon>
+    </div>
+    <p class="text-xs text-[#6B7280]">Nenhum arquivo ou documento anexado a este registro.</p>
+  </div>
+  {% endif %}
+</div>

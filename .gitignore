@@ -41,7 +41,8 @@ local_settings.py
 db.sqlite3
 db.sqlite3-journal
 staticfiles/
-media/
+media/*
+!media/.gitkeep
 
 # Environment and secrets (CRITICAL: never commit secrets)
 .env

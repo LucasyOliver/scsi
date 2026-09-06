@@ -189,5 +189,8 @@
     </div>
   </div>
   {% endif %}
+
+  <!-- Documentos e Anexos (Sprint 8) -->
+  {% include 'files/_attachment_widget.html' with target_object=claim content_type='claim' %}
 </div>
 {% endblock %}

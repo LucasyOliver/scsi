@@ -871,3 +871,66 @@ class Command(BaseCommand):
             for s in settlements_rj:
                 CommissionService.approve_settlement(s, owner2)
 
+        # ==============================================================================
+        # Sprint 8: Seed Sample Attachments (Files & Media)
+        # ==============================================================================
+        self.stdout.write(self.style.NOTICE('Semeando documentos e anexos de exemplo...'))
+        from files.services import FileService
+        from files.models import Attachment
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.contrib.contenttypes.models import ContentType
+
+        sample_pdf_bytes = b'%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\nxref\n0 2\ntrailer<</Root 1 0 R>>\n%%EOF'
+
+        # Attachment for Policy 1 in Tenant 1
+        if policy_sp:
+            ct_policy = ContentType.objects.get_for_model(policy_sp)
+            if not Attachment.objects.filter(tenant=tenant1, content_type=ct_policy, object_id=str(policy_sp.pk)).exists():
+                FileService.upload_attachment(
+                    tenant=tenant1,
+                    user=owner1,
+                    target_object=policy_sp,
+                    uploaded_file=SimpleUploadedFile(
+                        'apolice_assinada_porto_seguro_001.pdf',
+                        sample_pdf_bytes,
+                        content_type='application/pdf'
+                    ),
+                    description='Contrato de Apólice Assinado Digitalmente'
+                )
+
+        # Attachment for Claim in Tenant 1
+        claim_sp = Claim.objects.filter(tenant=tenant1).first()
+        if claim_sp:
+            ct_claim = ContentType.objects.get_for_model(claim_sp)
+            if not Attachment.objects.filter(tenant=tenant1, content_type=ct_claim, object_id=str(claim_sp.pk)).exists():
+                FileService.upload_attachment(
+                    tenant=tenant1,
+                    user=owner1,
+                    target_object=claim_sp,
+                    uploaded_file=SimpleUploadedFile(
+                        'boletim_ocorrencia_e_laudo_vistoria.pdf',
+                        sample_pdf_bytes,
+                        content_type='application/pdf'
+                    ),
+                    description='Boletim de Ocorrência Policial e Vistoria Prévia'
+                )
+
+        # Attachment for Client in Tenant 1
+        client_sp = Client.objects.filter(tenant=tenant1).first()
+        if client_sp:
+            ct_client = ContentType.objects.get_for_model(client_sp)
+            if not Attachment.objects.filter(tenant=tenant1, content_type=ct_client, object_id=str(client_sp.pk)).exists():
+                FileService.upload_attachment(
+                    tenant=tenant1,
+                    user=owner1,
+                    target_object=client_sp,
+                    uploaded_file=SimpleUploadedFile(
+                        'cnh_documento_segurado.pdf',
+                        sample_pdf_bytes,
+                        content_type='application/pdf'
+                    ),
+                    description='CNH do Segurado e Comprovante de Residência'
+                )
+
+        self.stdout.write(self.style.SUCCESS('Carga de dados base finalizada com sucesso!'))
+
