@@ -65,6 +65,9 @@ INSTALLED_APPS = [
     'notifications.apps.NotificationsConfig',
     'reports.apps.ReportsConfig',
 
+    # Artificial Intelligence Subsystem (Sprint 12, PRD Section 21)
+    'ai.apps.AiConfig',
+
     # Celery monitoring panel (Sprint 11, PRD Section 2.7)
     'dj_control_room_base',
     'dj_celery_panel',

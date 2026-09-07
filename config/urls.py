@@ -31,6 +31,7 @@ urlpatterns = [
     path('files/', include('files.urls')),
     path('reports/', include('reports.urls')),
     path('notifications/', include('notifications.urls')),
+    path('ai/', include('ai.urls')),
 
     # Root redirect
     path('', lambda request: redirect('tenants:dashboard'), name='root'),

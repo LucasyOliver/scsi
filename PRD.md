@@ -2462,22 +2462,22 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 12 — IA: arquitetura e tools
 
-- [ ] Criar app `ai`.
-- [ ] Configurar OpenAI.
-- [ ] Configurar LangChain.
-- [ ] Configurar LangGraph.
-- [ ] Criar estado.
-- [ ] Criar policies de IA.
-- [ ] Criar `search_client`.
-- [ ] Criar `search_proposals`.
-- [ ] Criar `search_policies`.
-- [ ] Criar `search_claims`.
-- [ ] Criar `search_negotiations`.
-- [ ] Criar `search_renewals`.
-- [ ] Criar `search_commissions`.
-- [ ] Criar `get_relationship_summary`.
-- [ ] Criar `get_metrics`.
-- [ ] Implementar auditoria mínima.
+- [X] Criar app `ai`.
+- [X] Configurar OpenAI.
+- [X] Configurar LangChain.
+- [X] Configurar LangGraph.
+- [X] Criar estado.
+- [X] Criar policies de IA.
+- [X] Criar `search_client`.
+- [X] Criar `search_proposals`.
+- [X] Criar `search_policies`.
+- [X] Criar `search_claims`.
+- [X] Criar `search_negotiations`.
+- [X] Criar `search_renewals`.
+- [X] Criar `search_commissions`.
+- [X] Criar `get_relationship_summary`.
+- [X] Criar `get_metrics`.
+- [X] Implementar auditoria mínima.
 
 ### Sprint 13 — IA: resumos
 
