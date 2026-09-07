@@ -3,11 +3,13 @@ Django admin configuration for Claims domain models.
 '''
 
 from django.contrib import admin
+from base.admin import TenantModelAdmin
 from claims.models import Claim
 
 
 @admin.register(Claim)
-class ClaimAdmin(admin.ModelAdmin):
+class ClaimAdmin(TenantModelAdmin):
+
     list_display = (
         'claim_number',
         'tenant',

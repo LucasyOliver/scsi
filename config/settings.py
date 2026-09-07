@@ -246,3 +246,10 @@ DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='suporte@scsi.digital')
 
 # Default Primary Key Field Type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# dj-celery-panel Configuration (PRD Section 26, Sprint 17)
+# Restricts Celery admin monitoring strictly to technical superusers
+DJ_CELERY_PANEL_SETTINGS = {
+    'REQUIRE_SUPERUSER': True,
+}
+

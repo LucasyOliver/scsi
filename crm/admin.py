@@ -3,25 +3,27 @@ Django admin configuration for CRM domain models.
 '''
 
 from django.contrib import admin
+from base.admin import TenantModelAdmin, TenantTabularInline
 from crm.models import Negotiation, NegotiationMovement, Pipeline, PipelineStage
 
 
-class PipelineStageInline(admin.TabularInline):
+class PipelineStageInline(TenantTabularInline):
     model = PipelineStage
     extra = 1
     fields = ('name', 'order', 'color', 'is_closed', 'is_active')
     ordering = ('order',)
 
 
-class NegotiationMovementInline(admin.TabularInline):
+class NegotiationMovementInline(TenantTabularInline):
     model = NegotiationMovement
     extra = 0
     readonly_fields = ('from_stage', 'to_stage', 'moved_by', 'moved_at')
     can_delete = False
+    exclude = ('tenant',)
 
 
 @admin.register(Pipeline)
-class PipelineAdmin(admin.ModelAdmin):
+class PipelineAdmin(TenantModelAdmin):
     list_display = ('name', 'tenant', 'is_default', 'is_active', 'created_at')
     list_filter = ('is_default', 'is_active', 'tenant')
     search_fields = ('name',)
@@ -29,7 +31,8 @@ class PipelineAdmin(admin.ModelAdmin):
 
 
 @admin.register(PipelineStage)
-class PipelineStageAdmin(admin.ModelAdmin):
+class PipelineStageAdmin(TenantModelAdmin):
+    tenant_lookup = 'pipeline__tenant'
     list_display = ('name', 'pipeline', 'order', 'color', 'is_closed', 'is_active')
     list_filter = ('is_closed', 'is_active', 'pipeline__tenant')
     search_fields = ('name', 'pipeline__name')
@@ -37,7 +40,7 @@ class PipelineStageAdmin(admin.ModelAdmin):
 
 
 @admin.register(Negotiation)
-class NegotiationAdmin(admin.ModelAdmin):
+class NegotiationAdmin(TenantModelAdmin):
     list_display = (
         'title',
         'tenant',
@@ -56,8 +59,9 @@ class NegotiationAdmin(admin.ModelAdmin):
 
 
 @admin.register(NegotiationMovement)
-class NegotiationMovementAdmin(admin.ModelAdmin):
+class NegotiationMovementAdmin(TenantModelAdmin):
     list_display = ('negotiation', 'tenant', 'from_stage', 'to_stage', 'moved_by', 'moved_at')
     list_filter = ('tenant', 'moved_at')
     search_fields = ('negotiation__title', 'moved_by__email')
     ordering = ('-moved_at',)
+

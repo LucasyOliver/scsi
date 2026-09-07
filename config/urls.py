@@ -11,9 +11,10 @@ urlpatterns = [
     # Database-free healthcheck endpoint (PRD Section 30)
     path('health/', health_check, name='health_check'),
 
-    # Administrative Django interface
-    path('admin/', admin.site.urls),
+    # Administrative Django interface & Celery Monitoring (Sprint 11, Sprint 17)
     path('admin/celery/', include('dj_celery_panel.urls')),
+    path('admin/', admin.site.urls),
+
 
     # Authentication and user accounts (Sprint 2)
     path('accounts/', include('accounts.urls')),
@@ -36,3 +37,9 @@ urlpatterns = [
     # Root landing page (RF-27, Sprint 16)
     path('', LandingPageView.as_view(), name='landing'),
 ]
+
+# Custom HTTP Error Handlers (Sprint 17)
+handler403 = 'core.views.permission_denied_view'
+handler404 = 'core.views.page_not_found_view'
+handler500 = 'core.views.server_error_view'
+

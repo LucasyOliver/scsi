@@ -2520,13 +2520,14 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 17 — Admin e polishing
 
-- [ ] Configurar Django Admin.
-- [ ] Aplicar tenant scoping no Admin.
-- [ ] Integrar `dj-celery-panel`.
-- [ ] Revisar mensagens.
-- [ ] Revisar empty/loading/error/success states.
-- [ ] Revisar responsividade.
-- [ ] Revisar acessibilidade.
+- [X] Configurar Django Admin.
+- [X] Aplicar tenant scoping no Admin.
+- [X] Integrar `dj-celery-panel`.
+- [X] Revisar mensagens.
+- [X] Revisar empty/loading/error/success states.
+- [X] Revisar responsividade.
+- [X] Revisar acessibilidade.
+
 
 ### Sprint 18 — Documentação
 

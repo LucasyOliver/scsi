@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}Página Não Encontrada (404) — SCSI{% endblock %}
+
+{% block content %}
+<div class="min-h-[60vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+  <div class="max-w-md w-full text-center space-y-6 bg-white p-8 sm:p-10 rounded-[14px] card-border card-shadow">
+    <div class="mx-auto w-16 h-16 rounded-full bg-[#4A90E2]/10 flex items-center justify-center text-[#4A90E2]">
+      <iconify-icon icon="solar:map-point-remove-linear" class="text-3xl"></iconify-icon>
+    </div>
+
+    <div class="space-y-2">
+      <span class="inline-flex items-center px-2.5 py-0.5 rounded-[6px] text-xs font-semibold bg-[#4A90E2]/10 text-[#4A90E2]">
+        Erro 404 &bull; Não Encontrado
+      </span>
+      <h1 class="text-2xl font-bold tracking-tight text-[#0E0E0E]">Página Não Encontrada</h1>
+      <p class="text-sm text-[#6B7280] leading-relaxed">
+        O endereço solicitado não existe, foi movido ou você não tem vínculo com o registro informado.
+      </p>
+    </div>
+
+    <div class="bg-[#F7F7F5] p-3.5 rounded-[10px] text-xs text-[#6B7280] text-left space-y-1">
+      <p class="font-medium text-[#0E0E0E] flex items-center gap-1.5">
+        <iconify-icon icon="solar:compass-linear" class="text-sm text-[#166534]"></iconify-icon>
+        Dica de navegação
+      </p>
+      <p>Confira se o endereço na barra do navegador está correto ou use o menu superior para navegar até a seção desejada.</p>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+      <button onclick="window.history.back()" class="w-full sm:w-auto px-4 py-2.5 border border-black/10 rounded-[8px] text-xs font-medium text-[#0E0E0E] hover:bg-black/5 transition-colors">
+        &larr; Voltar
+      </button>
+      <a href="{% url 'tenants:dashboard' %}" class="w-full sm:w-auto px-5 py-2.5 bg-[#166534] hover:bg-[#14532d] text-white rounded-[8px] text-xs font-medium transition-colors shadow-sm inline-flex items-center justify-center gap-1.5">
+        <iconify-icon icon="solar:home-2-linear"></iconify-icon>
+        <span>Ir para o Dashboard</span>
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

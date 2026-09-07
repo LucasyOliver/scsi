@@ -3,11 +3,13 @@ Admin configuration for Notification model.
 '''
 
 from django.contrib import admin
+from base.admin import TenantModelAdmin
 from notifications.models import Notification
 
 
 @admin.register(Notification)
-class NotificationAdmin(admin.ModelAdmin):
+class NotificationAdmin(TenantModelAdmin):
+
     '''
     Admin for internal notifications.
     '''

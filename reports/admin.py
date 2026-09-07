@@ -3,11 +3,13 @@ Admin configuration for ReportJob model.
 '''
 
 from django.contrib import admin
+from base.admin import TenantModelAdmin
 from reports.models import ReportJob
 
 
 @admin.register(ReportJob)
-class ReportJobAdmin(admin.ModelAdmin):
+class ReportJobAdmin(TenantModelAdmin):
+
     '''
     Admin view for asynchronous report jobs.
     '''

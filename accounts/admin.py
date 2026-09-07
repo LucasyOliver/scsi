@@ -27,3 +27,35 @@ class CustomUserAdmin(BaseUserAdmin):
             'fields': ('email', 'password', 'first_name', 'last_name'),
         }),
     )
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        if request.user.is_superuser:
+            return qs
+        return qs.filter(
+            tenant_memberships__tenant__memberships__user=request.user,
+            tenant_memberships__is_active=True,
+        ).distinct()
+
+    def has_view_permission(self, request, obj=None):
+        if request.user.is_superuser or obj is None:
+            return super().has_view_permission(request, obj)
+        return obj.tenant_memberships.filter(
+            tenant__memberships__user=request.user,
+            is_active=True,
+        ).exists() and super().has_view_permission(request, obj)
+
+    def has_change_permission(self, request, obj=None):
+        if request.user.is_superuser or obj is None:
+            return super().has_change_permission(request, obj)
+        return obj.tenant_memberships.filter(
+            tenant__memberships__user=request.user,
+            is_active=True,
+        ).exists() and super().has_change_permission(request, obj)
+
+
+    def has_delete_permission(self, request, obj=None):
+        if request.user.is_superuser:
+            return super().has_delete_permission(request, obj)
+        return False
+

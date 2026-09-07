@@ -3,11 +3,13 @@ Django Admin integration for Attachment model.
 '''
 
 from django.contrib import admin
+from base.admin import TenantModelAdmin
 from files.models import Attachment
 
 
 @admin.register(Attachment)
-class AttachmentAdmin(admin.ModelAdmin):
+class AttachmentAdmin(TenantModelAdmin):
+
     '''
     Admin view for Attachment with audit fields.
     '''

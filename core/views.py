@@ -109,3 +109,28 @@ class LandingPageView(TemplateView):
             },
         ]
         return context
+
+
+def permission_denied_view(request, exception=None):
+    '''
+    Custom 403 error view rendering ConcreteOS-styled access denied template.
+    '''
+    from django.shortcuts import render
+    return render(request, '403.html', status=403)
+
+
+def page_not_found_view(request, exception=None):
+    '''
+    Custom 404 error view rendering ConcreteOS-styled not found template.
+    '''
+    from django.shortcuts import render
+    return render(request, '404.html', status=404)
+
+
+def server_error_view(request):
+    '''
+    Custom 500 error view rendering ConcreteOS-styled server error template.
+    '''
+    from django.shortcuts import render
+    return render(request, '500.html', status=500)
+
