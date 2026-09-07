@@ -17,19 +17,19 @@ logger = logging.getLogger(__name__)
 )
 def generate_ai_summary(self, summary_id: int):
     '''
-    Asynchronous Celery task to generate AI summary for an object (PRD Section 24.2).
-    Will be fully expanded in Sprint 13.
+    Asynchronous Celery task to generate AI summary for an entity (PRD Section 24.2).
+    Follows Sprint 13 specifications.
     '''
-    from ai.models import AISummary, SummaryStatus
+    from ai.services.summary_service import AISummaryService
+
+    logger.info(f'Starting Celery task {self.request.id} for AISummary ID {summary_id}')
     try:
-        summary = AISummary.objects.get(id=summary_id)
-        summary.status = SummaryStatus.PROCESSING
-        summary.save(update_fields=['status'])
-        logger.info(f'Processing AI summary task {self.request.id} for summary ID {summary_id}')
-        return {'status': 'processed', 'summary_id': summary_id}
-    except AISummary.DoesNotExist:
-        logger.warning(f'AISummary with ID {summary_id} not found.')
-        return {'status': 'not_found', 'summary_id': summary_id}
+        summary = AISummaryService.process_summary(summary_id)
+        return {
+            'status': summary.status,
+            'summary_id': summary_id,
+            'generated_at': summary.generated_at.isoformat() if summary.generated_at else None,
+        }
     except Exception as exc:
-        logger.error(f'Error processing AI summary ID {summary_id}: {exc}')
+        logger.error(f'Error executing Celery task for AISummary ID {summary_id}: {exc}', exc_info=True)
         raise self.retry(exc=exc)

@@ -2481,13 +2481,13 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 13 — IA: resumos
 
-- [ ] Criar `AISummary`.
-- [ ] Criar tasks de resumo.
-- [ ] Criar prompts versionados.
-- [ ] Implementar loading na UI.
-- [ ] Implementar persistência.
-- [ ] Implementar notificação.
-- [ ] Implementar estados de falha.
+- [X] Criar `AISummary`.
+- [X] Criar tasks de resumo.
+- [X] Criar prompts versionados.
+- [X] Implementar loading na UI.
+- [X] Implementar persistência.
+- [X] Implementar notificação.
+- [X] Implementar estados de falha.
 
 ### Sprint 14 — IA: chat e streaming
 

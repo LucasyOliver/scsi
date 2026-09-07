@@ -35,6 +35,7 @@ class SummaryType(models.TextChoices):
     CLIENT = 'CLIENT', 'Resumo de Cliente'
     POLICY = 'POLICY', 'Resumo de Apólice'
     CLAIM = 'CLAIM', 'Resumo de Sinistro'
+    PROPOSAL = 'PROPOSAL', 'Resumo de Proposta'
     NEGOTIATION = 'NEGOTIATION', 'Resumo de Negociação'
     GENERAL = 'GENERAL', 'Resumo Geral'
 
@@ -260,6 +261,10 @@ class AISummary(TenantModel):
         blank=True,
         verbose_name='Código de Erro'
     )
+    error_message = models.TextField(
+        blank=True,
+        verbose_name='Detalhes da Falha / Mensagem de Erro'
+    )
 
     class Meta(TenantModel.Meta):
         verbose_name = 'Resumo Inteligente (IA)'
@@ -280,3 +285,19 @@ class AISummary(TenantModel):
 
     def __str__(self):
         return f'{self.get_summary_type_display()} - {self.content_type.model} #{self.object_id} ({self.status})'
+
+    @property
+    def is_pending(self) -> bool:
+        return self.status == SummaryStatus.PENDING
+
+    @property
+    def is_processing(self) -> bool:
+        return self.status == SummaryStatus.PROCESSING
+
+    @property
+    def is_completed(self) -> bool:
+        return self.status == SummaryStatus.COMPLETED
+
+    @property
+    def is_failed(self) -> bool:
+        return self.status == SummaryStatus.FAILED

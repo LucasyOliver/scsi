@@ -15,6 +15,7 @@ class NotificationType(models.TextChoices):
     REPORT_READY = 'REPORT_READY', 'Relatório Concluído'
     REPORT_FAILED = 'REPORT_FAILED', 'Falha na Geração de Relatório'
     AI_SUMMARY_READY = 'AI_SUMMARY_READY', 'Resumo de IA Concluído'
+    AI_SUMMARY_FAILED = 'AI_SUMMARY_FAILED', 'Falha no Resumo de IA'
     SYSTEM = 'SYSTEM', 'Aviso do Sistema'
 
 

@@ -17,15 +17,28 @@ from langchain_core.messages import AIMessage, HumanMessage
 from accounts.models import CustomUser
 from ai.graphs.agent_graph import create_agent_graph
 from ai.graphs.state import create_initial_state
-from ai.models import AIAuditLog, AIConversation, AIMessage as DB_AIMessage, AISummary
+from django.contrib.contenttypes.models import ContentType
+from django.urls import reverse
+from ai.models import (
+    AIAuditLog,
+    AIConversation,
+    AIMessage as DB_AIMessage,
+    AISummary,
+    SummaryStatus,
+    SummaryType,
+)
 from ai.policies import (
     check_tool_permission,
     clamp_limit,
     record_tool_audit,
     sanitize_untrusted_text,
 )
+from ai.prompts.registry import build_summary_prompt, get_summary_prompt_template
 from ai.services.orchestrator import AIService
+from ai.services.summary_service import AISummaryService
 from ai.streaming import sanitize_markdown_output, stream_sse_event
+from ai.tasks import generate_ai_summary
+from notifications.models import Notification, NotificationType
 from ai.tools.claim_tools import search_claims_fn
 from ai.tools.client_tools import get_relationship_summary_fn, search_client_fn
 from ai.tools.commission_tools import search_commissions_fn
@@ -532,3 +545,451 @@ class AIToolsTestCase(TestCase):
 
         sse_output = stream_sse_event('message', 'Texto seguro')
         self.assertTrue(sse_output.startswith('event: message\ndata: Texto seguro\n\n'))
+
+
+@override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}})
+class AISummaryTestCase(TestCase):
+    '''
+    Test cases for Sprint 13 — IA: resumos.
+    Validates AISummary model, Celery tasks, versioned prompts, UI loading/states,
+    persistence, notifications, and failure handling.
+    Follows PRD Sections 19.26, 21.2, 24.2, 37.2, and RF-24.
+    '''
+
+    def setUp(self):
+        # Tenant A
+        self.tenant_a = Tenant.objects.create(
+            name='Corretora Alfa',
+            legal_name='Alfa Seguros Ltda',
+            tax_id='11111111000111',
+            slug='alfa-seguros',
+        )
+
+        # Tenant B (Isolation test)
+        self.tenant_b = Tenant.objects.create(
+            name='Corretora Beta',
+            legal_name='Beta Seguros Ltda',
+            tax_id='22222222000122',
+            slug='beta-seguros',
+        )
+
+        # User in Tenant A
+        self.user_a = CustomUser.objects.create_user(
+            email='corretor@alfa.com',
+            password='Password123!',
+            first_name='Corretor',
+            last_name='Alfa',
+        )
+        self.membership_a = TenantMembership.objects.create(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            role=TenantMembershipRole.MANAGER,
+            is_active=True,
+        )
+
+        # Insurer & Branch in Tenant A
+        self.insurer_a = Insurer.objects.create(
+            tenant=self.tenant_a,
+            name='Porto Seguro Alfa',
+            tax_id='33333333000133',
+        )
+        self.branch_auto = InsuranceBranch.objects.create(
+            tenant=self.tenant_a,
+            name='Automóvel Alfa',
+            code='0531',
+        )
+
+        # Client A in Tenant A
+        self.client_a = Client.objects.create(
+            tenant=self.tenant_a,
+            name='Mariana de Souza',
+            person_type=PersonType.INDIVIDUAL,
+            tax_id='32165498700',
+            email='mariana@email.com',
+            phone='(11) 97777-8888',
+            address_city='Campinas',
+            address_state='SP',
+            notes='Cliente com frota de 3 veículos e seguro de vida.',
+        )
+
+        # Policy A in Tenant A
+        self.policy_a = Policy.objects.create(
+            tenant=self.tenant_a,
+            client=self.client_a,
+            insurer=self.insurer_a,
+            branch=self.branch_auto,
+            policy_number='POL-SUM-900',
+            status=PolicyStatus.ACTIVE,
+            start_date=date.today() - timedelta(days=60),
+            end_date=date.today() + timedelta(days=305),
+            premium_amount=Decimal('4200.00'),
+            commission_amount=Decimal('630.00'),
+            notes='Apólice sem sinistros até o momento.',
+        )
+
+        # Proposal A in Tenant A
+        self.proposal_a = Proposal.objects.create(
+            tenant=self.tenant_a,
+            client=self.client_a,
+            insurer=self.insurer_a,
+            branch=self.branch_auto,
+            number='PROP-SUM-101',
+            status=ProposalStatus.QUOTED,
+            premium_amount=Decimal('3500.00'),
+            insured_amount=Decimal('90000.00'),
+            valid_until=date.today() + timedelta(days=10),
+        )
+
+        # Covered Item and Claim in Tenant A
+        self.item_a = CoveredItem.objects.create(
+            tenant=self.tenant_a,
+            policy=self.policy_a,
+            item_type='VEHICLE',
+            external_reference='XYZ-9999',
+            description='Jeep Compass 2023',
+        )
+        self.claim_a = Claim.objects.create(
+            tenant=self.tenant_a,
+            policy=self.policy_a,
+            covered_item=self.item_a,
+            claim_number='SIN-SUM-202',
+            status=ClaimStatus.OPEN,
+            event_date=date.today() - timedelta(days=3),
+            amount=Decimal('7500.00'),
+            deductible_paid=Decimal('2000.00'),
+            description='Pára-choque dianteiro danificado.',
+        )
+
+        # Pipeline & Negotiation in Tenant A
+        self.pipeline_a = Pipeline.objects.create(
+            tenant=self.tenant_a,
+            name='Renovações 2026',
+            is_default=True,
+        )
+        self.stage_a = PipelineStage.objects.create(
+            pipeline=self.pipeline_a,
+            name='Negociação Aberta',
+            order=1,
+        )
+        self.negotiation_a = Negotiation.objects.create(
+            tenant=self.tenant_a,
+            client=self.client_a,
+            pipeline=self.pipeline_a,
+            stage=self.stage_a,
+            title='Renovação Frota Mariana',
+            value_amount=Decimal('12000.00'),
+            status=NegotiationStatus.OPEN,
+        )
+
+        # Client B in Tenant B (for cross-tenant rejection)
+        self.client_b = Client.objects.create(
+            tenant=self.tenant_b,
+            name='Roberto Beta',
+            person_type=PersonType.INDIVIDUAL,
+            tax_id='55544433322',
+        )
+
+    def test_aisummary_model_creation_and_properties(self):
+        '''
+        Verifies AISummary model fields, status choices, and helper properties (PRD 19.26).
+        '''
+        ct = ContentType.objects.get_for_model(self.client_a)
+        summary = AISummary.objects.create(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            content_type=ct,
+            object_id=self.client_a.pk,
+            summary_type=SummaryType.CLIENT,
+            status=SummaryStatus.PENDING,
+        )
+
+        self.assertTrue(summary.is_pending)
+        self.assertFalse(summary.is_processing)
+        self.assertFalse(summary.is_completed)
+        self.assertFalse(summary.is_failed)
+
+        summary.status = SummaryStatus.PROCESSING
+        self.assertTrue(summary.is_processing)
+
+        summary.status = SummaryStatus.COMPLETED
+        self.assertTrue(summary.is_completed)
+
+        summary.status = SummaryStatus.FAILED
+        self.assertTrue(summary.is_failed)
+
+    def test_versioned_prompts_registry(self):
+        '''
+        Verifies prompt registry returns versioned prompts with injection delimiters (PRD 21.2, 22.12).
+        '''
+        for stype in [SummaryType.CLIENT, SummaryType.POLICY, SummaryType.CLAIM, SummaryType.PROPOSAL, SummaryType.NEGOTIATION]:
+            template = get_summary_prompt_template(stype, version='v1')
+            self.assertIsNotNone(template)
+            self.assertIn('SCSI Copilot', template)
+            self.assertIn('<<<FIM_DOS_DADOS>>>', template)
+
+        formatted_prompt = build_summary_prompt(
+            summary_type=SummaryType.CLIENT,
+            tenant_name='Alfa Seguros',
+            entity_context='Cliente: Mariana de Souza',
+            version='v1',
+        )
+        self.assertIn('Alfa Seguros', formatted_prompt)
+        self.assertIn('Mariana de Souza', formatted_prompt)
+
+    def test_serialize_entity_context_all_types(self):
+        '''
+        Verifies domain entity serialization for Client, Policy, Claim, Proposal, Negotiation.
+        '''
+        # Client
+        ctx_client = AISummaryService.serialize_entity_context(self.client_a, SummaryType.CLIENT)
+        self.assertIn('Mariana de Souza', ctx_client)
+        self.assertIn('Campinas/SP', ctx_client)
+        self.assertIn('[DADO_DO_SISTEMA]', ctx_client)
+
+        # Policy
+        ctx_policy = AISummaryService.serialize_entity_context(self.policy_a, SummaryType.POLICY)
+        self.assertIn('POL-SUM-900', ctx_policy)
+        self.assertIn('Porto Seguro Alfa', ctx_policy)
+        self.assertIn('4200.00', ctx_policy)
+
+        # Claim
+        ctx_claim = AISummaryService.serialize_entity_context(self.claim_a, SummaryType.CLAIM)
+        self.assertIn('SIN-SUM-202', ctx_claim)
+        self.assertIn('7500.00', ctx_claim)
+        self.assertIn('Pára-choque dianteiro danificado.', ctx_claim)
+
+        # Proposal
+        ctx_proposal = AISummaryService.serialize_entity_context(self.proposal_a, SummaryType.PROPOSAL)
+        self.assertIn('PROP-SUM-101', ctx_proposal)
+        self.assertIn('3500.00', ctx_proposal)
+
+        # Negotiation
+        ctx_neg = AISummaryService.serialize_entity_context(self.negotiation_a, SummaryType.NEGOTIATION)
+        self.assertIn('Renovação Frota Mariana', ctx_neg)
+        self.assertIn('12000.00', ctx_neg)
+
+    @patch('ai.tasks.generate_ai_summary.delay')
+    def test_request_summary_success_and_force_refresh(self, mock_celery_task):
+        '''
+        Verifies request_summary queues a task, creates PENDING summary, and handles force_refresh.
+        '''
+        mock_celery_task.return_value = MagicMock(id='task-celery-123')
+
+        summary1 = AISummaryService.request_summary(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            content_type_model='client',
+            object_id=self.client_a.pk,
+        )
+
+        self.assertEqual(summary1.status, SummaryStatus.PENDING)
+        self.assertEqual(summary1.task_id, 'task-celery-123')
+        mock_celery_task.assert_called_once_with(summary1.id)
+
+        # Requesting again without force_refresh returns the existing pending summary
+        summary2 = AISummaryService.request_summary(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            content_type_model='client',
+            object_id=self.client_a.pk,
+            force_refresh=False,
+        )
+        self.assertEqual(summary1.pk, summary2.pk)
+
+        # Requesting with force_refresh supersedes previous
+        mock_celery_task.return_value = MagicMock(id='task-celery-456')
+        summary3 = AISummaryService.request_summary(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            content_type_model='client',
+            object_id=self.client_a.pk,
+            force_refresh=True,
+        )
+        self.assertNotEqual(summary1.pk, summary3.pk)
+        summary1.refresh_from_db()
+        self.assertEqual(summary1.status, SummaryStatus.FAILED)
+        self.assertEqual(summary1.error_code, 'SUPERSEDED')
+
+    def test_request_summary_cross_tenant_isolation(self):
+        '''
+        Verifies that requesting a summary for an object belonging to another tenant is blocked.
+        '''
+        with self.assertRaises(ValueError):
+            AISummaryService.request_summary(
+                tenant=self.tenant_a,
+                user=self.user_a,
+                content_type_model='client',
+                object_id=self.client_b.pk,  # Belongs to Tenant B
+            )
+
+    def test_process_summary_success_and_notification(self):
+        '''
+        Verifies process_summary invokes the LLM, sets COMPLETED status, persists content,
+        and dispatches an AI_SUMMARY_READY notification (PRD Section 37.2).
+        '''
+        ct = ContentType.objects.get_for_model(self.client_a)
+        summary = AISummary.objects.create(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            content_type=ct,
+            object_id=self.client_a.pk,
+            summary_type=SummaryType.CLIENT,
+            status=SummaryStatus.PENDING,
+        )
+
+        mock_llm = MagicMock()
+        mock_llm.invoke.return_value = AIMessage(
+            content='### Resumo do Cliente Mariana de Souza\n\n- Perfil: Segurada individual prioritária.\n- Apólices: 1 apólice de Automóvel ativa no valor de R$ 4.200,00.\n- Sinistros: 1 sinistro recente de R$ 7.500,00 regulado.\n- Recomendação: Oferecer seguro Residencial para proteção complementar.'
+        )
+
+        result = AISummaryService.process_summary(summary.id, llm=mock_llm)
+
+        self.assertEqual(result.status, SummaryStatus.COMPLETED)
+        self.assertIn('Resumo do Cliente Mariana de Souza', result.content)
+        self.assertIsNotNone(result.generated_at)
+
+        # Check notification was dispatched to requesting user
+        notification = Notification.objects.filter(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            type=NotificationType.AI_SUMMARY_READY,
+        ).first()
+        self.assertIsNotNone(notification)
+        self.assertIn('Resumo de IA Concluído', notification.title)
+        self.assertEqual(notification.payload['summary_id'], summary.id)
+
+    def test_process_summary_failure_state_and_notification(self):
+        '''
+        Verifies process_summary handles LLM failure, sets FAILED status, records error details,
+        and dispatches an AI_SUMMARY_FAILED notification (Sprint 13 requirement).
+        '''
+        ct = ContentType.objects.get_for_model(self.policy_a)
+        summary = AISummary.objects.create(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            content_type=ct,
+            object_id=self.policy_a.pk,
+            summary_type=SummaryType.POLICY,
+            status=SummaryStatus.PENDING,
+        )
+
+        mock_llm = MagicMock()
+        mock_llm.invoke.side_effect = RuntimeError('OpenAI API Rate Limit Exceeded')
+
+        result = AISummaryService.process_summary(summary.id, llm=mock_llm)
+
+        self.assertEqual(result.status, SummaryStatus.FAILED)
+        self.assertEqual(result.error_code, 'GENERATION_ERROR')
+        self.assertIn('OpenAI API Rate Limit Exceeded', result.error_message)
+
+        # Check failure notification was dispatched
+        notification = Notification.objects.filter(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            type=NotificationType.AI_SUMMARY_FAILED,
+        ).first()
+        self.assertIsNotNone(notification)
+        self.assertIn('Falha no Resumo de IA', notification.title)
+
+    def test_generate_ai_summary_celery_task(self):
+        '''
+        Verifies Celery task execution for generate_ai_summary.
+        '''
+        ct = ContentType.objects.get_for_model(self.claim_a)
+        summary = AISummary.objects.create(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            content_type=ct,
+            object_id=self.claim_a.pk,
+            summary_type=SummaryType.CLAIM,
+            status=SummaryStatus.PENDING,
+        )
+
+        with patch('ai.services.summary_service.AISummaryService.process_summary') as mock_proc:
+            summary.status = SummaryStatus.COMPLETED
+            summary.generated_at = timezone.now()
+            mock_proc.return_value = summary
+
+            res = generate_ai_summary.run(summary.id)
+            self.assertEqual(res['status'], SummaryStatus.COMPLETED)
+            self.assertEqual(res['summary_id'], summary.id)
+            mock_proc.assert_called_once_with(summary.id)
+
+    def test_request_summary_http_view_redirect_and_ajax(self):
+        '''
+        Verifies RequestSummaryView supports standard form submission and AJAX JSON response.
+        '''
+        self.client.force_login(self.user_a)
+
+        # 1. Standard POST request (redirects)
+        with patch('ai.tasks.generate_ai_summary.delay') as mock_delay:
+            mock_delay.return_value = MagicMock(id='task-celery-123')
+            resp = self.client.post(
+                reverse('ai:summary_request'),
+                data={'content_type': 'client', 'object_id': self.client_a.pk},
+                HTTP_REFERER='/clients/1/',
+            )
+            self.assertEqual(resp.status_code, 302)
+            self.assertEqual(resp.url, '/clients/1/')
+
+        # 2. AJAX POST request (returns JSON)
+        with patch('ai.tasks.generate_ai_summary.delay'):
+            resp_ajax = self.client.post(
+                reverse('ai:summary_request'),
+                data={'content_type': 'policy', 'object_id': self.policy_a.pk},
+                HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+            )
+            self.assertEqual(resp_ajax.status_code, 200)
+            data = resp_ajax.json()
+            self.assertEqual(data['status'], 'ok')
+            self.assertEqual(data['summary_status'], SummaryStatus.PENDING)
+
+    def test_summary_status_and_latest_http_views(self):
+        '''
+        Verifies SummaryStatusView and SummaryLatestView JSON endpoints.
+        '''
+        self.client.force_login(self.user_a)
+        ct = ContentType.objects.get_for_model(self.proposal_a)
+        summary = AISummary.objects.create(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            content_type=ct,
+            object_id=self.proposal_a.pk,
+            summary_type=SummaryType.PROPOSAL,
+            status=SummaryStatus.COMPLETED,
+            content='Resumo da proposta comercial...',
+            generated_at=timezone.now(),
+        )
+
+        # Test Status View by PK
+        resp_status = self.client.get(reverse('ai:summary_status', kwargs={'pk': summary.pk}))
+        self.assertEqual(resp_status.status_code, 200)
+        data_status = resp_status.json()
+        self.assertEqual(data_status['id'], summary.id)
+        self.assertEqual(data_status['status'], SummaryStatus.COMPLETED)
+        self.assertIn('Resumo da proposta', data_status['content'])
+
+        # Test Latest View by model and object_id
+        resp_latest = self.client.get(reverse('ai:summary_latest', kwargs={
+            'content_type_model': 'proposal',
+            'object_id': self.proposal_a.pk
+        }))
+        self.assertEqual(resp_latest.status_code, 200)
+        data_latest = resp_latest.json()
+        self.assertEqual(data_latest['id'], summary.id)
+
+    def test_summary_card_partial_view_and_template_tag(self):
+        '''
+        Verifies SummaryCardPartialView and render_ai_summary template tag rendering.
+        '''
+        self.client.force_login(self.user_a)
+
+        # GET partial view
+        resp = self.client.get(reverse('ai:summary_card_partial', kwargs={
+            'content_type_model': 'client',
+            'object_id': self.client_a.pk
+        }))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn('Resumo Inteligente (IA)', resp.content.decode('utf-8'))
+        self.assertIn('Resumir com IA', resp.content.decode('utf-8'))
+

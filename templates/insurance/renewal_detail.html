@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load ai_tags %}
 
 {% block title %}Renovação Apólice #{{ renewal.policy.policy_number }} — {{ active_tenant.name }}{% endblock %}
 
@@ -53,6 +54,9 @@
       {% endif %}
     </div>
   </div>
+
+  <!-- AI Summary Section (PRD RF-24 & Sprint 13) -->
+  {% render_ai_summary renewal %}
 
   <!-- Key Metrics Grid -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
