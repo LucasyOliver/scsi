@@ -40,7 +40,8 @@ class OnboardingView(FormView):
 class TenantDashboardView(TenantRequiredMixin, TemplateView):
     '''
     Main dashboard for the active brokerage.
-    Includes live counts and CRM sales funnel metrics.
+    Integrates comprehensive KPIs: clients, proposals, policies, claims, renewals, commissions, and CRM funnel.
+    Features tenant-scoped caching and N+1 prevention (PRD Sections 35.1, 35.2, 35.3).
     '''
     template_name = 'tenants/dashboard.html'
 
@@ -48,6 +49,16 @@ class TenantDashboardView(TenantRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         tenant = self.request.tenant
         membership = self.request.tenant_membership
+        force_refresh = self.request.GET.get('refresh') == '1'
+
+        from tenants.services import DashboardService
+
+        dashboard_data = DashboardService.get_dashboard_data(
+            tenant=tenant,
+            user=self.request.user,
+            force_refresh=force_refresh,
+            membership=membership,
+        )
 
         context['tenant'] = tenant
         context['membership'] = membership
@@ -55,44 +66,7 @@ class TenantDashboardView(TenantRequiredMixin, TemplateView):
             tenant=tenant,
             is_active=True
         ).count()
-
-        # Operational counts (safe lazy imports or conditional models)
-        from clients.models import Client
-        from insurance.models import Proposal, Policy
-        from claims.models import Claim
-        from crm.models import Negotiation, NegotiationStatus, Pipeline
-        from crm.services import CRMService
-        from decimal import Decimal
-        from django.db.models import Sum
-
-        context['total_clients'] = Client.objects.filter(tenant=tenant).count()
-        context['total_proposals'] = Proposal.objects.filter(tenant=tenant).count()
-        context['total_active_policies'] = Policy.objects.filter(tenant=tenant, status='ACTIVE').count()
-        context['total_open_claims'] = Claim.objects.filter(tenant=tenant, status__in=['OPEN', 'ANALYSIS']).count()
-
-        # CRM Metrics
-        active_negs = Negotiation.objects.filter(tenant=tenant, status=NegotiationStatus.OPEN)
-        context['total_crm_negotiations'] = active_negs.count()
-        pipe_sum = active_negs.aggregate(total=Sum('value_amount'))['total']
-        context['crm_pipeline_value'] = pipe_sum or Decimal('0.00')
-
-        # Funnel metrics from default pipeline
-        default_pipe = Pipeline.objects.filter(tenant=tenant, is_default=True).first() or Pipeline.objects.filter(tenant=tenant).first()
-        if default_pipe:
-            context['default_pipeline'] = default_pipe
-            context['funnel_metrics'] = CRMService.get_funnel_metrics(default_pipe, tenant)
-
-        # Commissions & Repasses Metrics (Sprint 7)
-        from commissions.models import Commission, CommissionSettlement, SettlementStatus
-        comm_sum = Commission.objects.filter(tenant=tenant).aggregate(total=Sum('commission_amount'))['total']
-        context['total_commission_amount'] = comm_sum or Decimal('0.00')
-
-        pending_settlements_qs = CommissionSettlement.objects.filter(tenant=tenant, status=SettlementStatus.PENDING)
-        context['pending_settlements_count'] = pending_settlements_qs.count()
-        context['pending_settlements_amount'] = pending_settlements_qs.aggregate(total=Sum('settlement_amount'))['total'] or Decimal('0.00')
-
-        paid_settlements_sum = CommissionSettlement.objects.filter(tenant=tenant, status=SettlementStatus.PAID).aggregate(total=Sum('settlement_amount'))['total']
-        context['paid_settlements_amount'] = paid_settlements_sum or Decimal('0.00')
+        context.update(dashboard_data)
 
         return context
 

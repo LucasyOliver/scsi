@@ -6,7 +6,7 @@ and funnel metrics calculation (Sprint 6, PRD Sections 19.13 - 19.16, UC-04).
 from decimal import Decimal
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
 from django.utils import timezone
 
 from crm.models import Negotiation, NegotiationMovement, NegotiationStatus, Pipeline, PipelineStage
@@ -111,9 +111,10 @@ class CRMService:
         return negotiation, movement
 
     @staticmethod
-    def get_funnel_metrics(pipeline, tenant, user_filter=None):
+    def get_funnel_metrics(pipeline, tenant, user_filter=None, producer_filter=None):
         '''
         Calculates funnel metrics and KPIs for a given pipeline (RF-16, RF-21, Sprint 6).
+        Optimized with aggregate and group-by to prevent N+1 queries.
         '''
         if not pipeline:
             return {
@@ -130,32 +131,48 @@ class CRMService:
             }
 
         negotiations_qs = Negotiation.objects.filter(tenant=tenant, pipeline=pipeline)
-        if user_filter:
-            negotiations_qs = negotiations_qs.filter(producer=user_filter)
+        effective_filter = user_filter or producer_filter
+        if effective_filter:
+            negotiations_qs = negotiations_qs.filter(producer=effective_filter)
 
         stages = list(pipeline.stages.filter(is_active=True).order_by('order'))
-        stage_metrics = []
 
-        total_count = negotiations_qs.count()
-        total_value = negotiations_qs.aggregate(sum=Sum('value_amount'))['sum'] or Decimal('0.00')
+        # Single aggregated query for overall pipeline stats
+        overall_stats = negotiations_qs.aggregate(
+            total_count=Count('id'),
+            total_value=Sum('value_amount'),
+            active_count=Count('id', filter=Q(status=NegotiationStatus.OPEN)),
+            active_value=Sum('value_amount', filter=Q(status=NegotiationStatus.OPEN)),
+            won_count=Count('id', filter=Q(status=NegotiationStatus.WON)),
+            won_value=Sum('value_amount', filter=Q(status=NegotiationStatus.WON)),
+            lost_count=Count('id', filter=Q(status=NegotiationStatus.LOST)),
+        )
 
-        active_qs = negotiations_qs.filter(status=NegotiationStatus.OPEN)
-        active_count = active_qs.count()
-        active_value = active_qs.aggregate(sum=Sum('value_amount'))['sum'] or Decimal('0.00')
-
-        won_qs = negotiations_qs.filter(status=NegotiationStatus.WON)
-        won_count = won_qs.count()
-        won_value = won_qs.aggregate(sum=Sum('value_amount'))['sum'] or Decimal('0.00')
-
-        lost_count = negotiations_qs.filter(status=NegotiationStatus.LOST).count()
+        total_count = overall_stats['total_count'] or 0
+        total_value = overall_stats['total_value'] or Decimal('0.00')
+        active_count = overall_stats['active_count'] or 0
+        active_value = overall_stats['active_value'] or Decimal('0.00')
+        won_count = overall_stats['won_count'] or 0
+        won_value = overall_stats['won_value'] or Decimal('0.00')
+        lost_count = overall_stats['lost_count'] or 0
 
         closed_total = won_count + lost_count
         win_rate = round((won_count / closed_total * 100), 1) if closed_total > 0 else 0.0
 
+        # Group-by query for stage counts and values: eliminates 2*N queries
+        stage_aggregates = {
+            row['stage_id']: row
+            for row in negotiations_qs.values('stage_id').annotate(
+                count=Count('id'),
+                total_value=Sum('value_amount')
+            )
+        }
+
+        stage_metrics = []
         for stage in stages:
-            stage_negs = negotiations_qs.filter(stage=stage)
-            c = stage_negs.count()
-            v = stage_negs.aggregate(sum=Sum('value_amount'))['sum'] or Decimal('0.00')
+            agg = stage_aggregates.get(stage.id, {})
+            c = agg.get('count', 0)
+            v = agg.get('total_value') or Decimal('0.00')
             pct = round((c / total_count * 100), 1) if total_count > 0 else 0.0
             stage_metrics.append({
                 'stage': stage,

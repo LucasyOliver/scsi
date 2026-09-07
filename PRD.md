@@ -2437,14 +2437,14 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 10 — Dashboard
 
-- [ ] Criar métricas de clientes.
-- [ ] Criar métricas de propostas.
-- [ ] Criar métricas de apólices.
-- [ ] Criar métricas de sinistros.
-- [ ] Criar métricas de renovações.
-- [ ] Criar métricas de comissões.
-- [ ] Criar funil.
-- [ ] Revisar N+1.
+- [X] Criar métricas de clientes.
+- [X] Criar métricas de propostas.
+- [X] Criar métricas de apólices.
+- [X] Criar métricas de sinistros.
+- [X] Criar métricas de renovações.
+- [X] Criar métricas de comissões.
+- [X] Criar funil.
+- [X] Revisar N+1.
 
 ### Sprint 11 — Infra Celery/RabbitMQ/Redis
 
