@@ -1,0 +1,315 @@
+# ==============================================================================
+# Docker Swarm Stack Definition — SCSI Production Environment
+# Reflects production architecture (PRD Sections 26, 27, 28, 29, 30, 46 and ADR-008)
+# ==============================================================================
+
+version: '3.8'
+
+services:
+  app:
+    image: ${SCSI_IMAGE:-ghcr.io/pycodebr/scsi_v1:latest}
+    command: ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+    environment:
+      - DEBUG=False
+      - ALLOWED_HOSTS=scsi.digital,.scsi.digital,localhost,127.0.0.1
+      - CSRF_TRUSTED_ORIGINS=https://scsi.digital,https://*.scsi.digital
+      - DATABASE_URL=postgres://scsi_user:scsi_password@db:5432/scsi_db
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=amqp://scsi_user:scsi_password@rabbitmq:5672//
+      - SECURE_SSL_REDIRECT=True
+      - SESSION_COOKIE_SECURE=True
+      - CSRF_COOKIE_SECURE=True
+    secrets:
+      - DJANGO_SECRET_KEY
+      - POSTGRES_PASSWORD
+      - RABBITMQ_DEFAULT_PASS
+      - OPENAI_API_KEY
+    volumes:
+      - media_data:/app/media
+      - static_data:/app/staticfiles
+    networks:
+      - traefik_public
+      - scsi_v1_internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    deploy:
+      mode: replicated
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+        monitor: 15s
+        max_failure_ratio: 0.1
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      resources:
+        limits:
+          cpus: '1.50'
+          memory: 1024M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+      labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.scsi.rule=Host(`scsi.digital`) || HostRegexp(`{subdomain:[a-z0-9-]+}.scsi.digital`)"
+        - "traefik.http.routers.scsi.entrypoints=websecure"
+        - "traefik.http.routers.scsi.tls=true"
+        - "traefik.http.routers.scsi.tls.certresolver=le-cloudflare"
+        - "traefik.http.routers.scsi.tls.domains[0].main=scsi.digital"
+        - "traefik.http.routers.scsi.tls.domains[0].sans=*.scsi.digital"
+        - "traefik.http.services.scsi.loadbalancer.server.port=8000"
+
+  traefik:
+    image: traefik:v3.1
+    command:
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--entrypoints.websecure.address=:443"
+      - "--providers.swarm=true"
+      - "--providers.swarm.exposedByDefault=false"
+      - "--providers.swarm.network=traefik_public"
+      - "--certificatesresolvers.le-cloudflare.acme.dnschallenge=true"
+      - "--certificatesresolvers.le-cloudflare.acme.dnschallenge.provider=cloudflare"
+      - "--certificatesresolvers.le-cloudflare.acme.dnschallenge.resolvers=1.1.1.1:53,8.8.8.8:53"
+      - "--certificatesresolvers.le-cloudflare.acme.email=operacao@scsi.digital"
+      - "--certificatesresolvers.le-cloudflare.acme.storage=/certificates/acme.json"
+      - "--entrypoints.websecure.forwardedHeaders.trustedIPs=173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22,141.101.64.0/18,108.162.192.0/18,190.93.240.0/20,188.114.96.0/20,197.234.240.0/22,198.41.128.0/17,162.158.0.0/15,104.16.0.0/13,104.24.0.0/14,172.64.0.0/13,131.0.72.0/22"
+    ports:
+      - target: 80
+        published: 80
+        mode: host
+      - target: 443
+        published: 443
+        mode: host
+    environment:
+      - CF_DNS_API_TOKEN_FILE=/run/secrets/CLOUDFLARE_DNS_API_TOKEN
+    secrets:
+      - CLOUDFLARE_DNS_API_TOKEN
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik_certificates:/certificates
+    networks:
+      - traefik_public
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 120s
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 256M
+        reservations:
+          cpus: '0.10'
+          memory: 64M
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_DB=scsi_db
+      - POSTGRES_USER=scsi_user
+      - POSTGRES_PASSWORD_FILE=/run/secrets/POSTGRES_PASSWORD
+    secrets:
+      - POSTGRES_PASSWORD
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - scsi_v1_internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scsi_user -d scsi_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 120s
+      resources:
+        limits:
+          cpus: '1.50'
+          memory: 1024M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    networks:
+      - scsi_v1_internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    deploy:
+      mode: replicated
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 120s
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 512M
+        reservations:
+          cpus: '0.10'
+          memory: 128M
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    environment:
+      - RABBITMQ_DEFAULT_USER=scsi_user
+      - RABBITMQ_DEFAULT_PASS=scsi_password
+      - RABBITMQ_DEFAULT_VHOST=/
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - scsi_v1_internal
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    deploy:
+      mode: replicated
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 120s
+      resources:
+        limits:
+          cpus: '1.00'
+          memory: 1024M
+        reservations:
+          cpus: '0.20'
+          memory: 256M
+
+  celery_worker:
+    image: ${SCSI_IMAGE:-ghcr.io/pycodebr/scsi_v1:latest}
+    command: ["celery", "-A", "config", "worker", "-l", "INFO", "-c", "4", "-Q", "default,reports,notifications,ai,periodic"]
+    environment:
+      - DATABASE_URL=postgres://scsi_user:scsi_password@db:5432/scsi_db
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=amqp://scsi_user:scsi_password@rabbitmq:5672//
+    secrets:
+      - DJANGO_SECRET_KEY
+      - POSTGRES_PASSWORD
+      - RABBITMQ_DEFAULT_PASS
+      - OPENAI_API_KEY
+      - EMAIL_HOST_PASSWORD
+    volumes:
+      - media_data:/app/media
+    networks:
+      - scsi_v1_internal
+      - scsi_v1_egress
+    deploy:
+      mode: replicated
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 120s
+      resources:
+        limits:
+          cpus: '1.50'
+          memory: 1024M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  celery_beat:
+    image: ${SCSI_IMAGE:-ghcr.io/pycodebr/scsi_v1:latest}
+    command: ["celery", "-A", "config", "beat", "-l", "INFO"]
+    environment:
+      - DATABASE_URL=postgres://scsi_user:scsi_password@db:5432/scsi_db
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=amqp://scsi_user:scsi_password@rabbitmq:5672//
+    secrets:
+      - DJANGO_SECRET_KEY
+      - POSTGRES_PASSWORD
+      - RABBITMQ_DEFAULT_PASS
+    networks:
+      - scsi_v1_internal
+      - scsi_v1_egress
+    deploy:
+      mode: replicated
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 5
+        window: 120s
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 256M
+        reservations:
+          cpus: '0.10'
+          memory: 64M
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  media_data:
+  static_data:
+  traefik_certificates:
+
+networks:
+  traefik_public:
+    external: true
+  scsi_v1_internal:
+    external: true
+  scsi_v1_egress:
+    external: true
+
+secrets:
+  CLOUDFLARE_DNS_API_TOKEN:
+    external: true
+  DJANGO_SECRET_KEY:
+    external: true
+  POSTGRES_PASSWORD:
+    external: true
+  RABBITMQ_DEFAULT_PASS:
+    external: true
+  OPENAI_API_KEY:
+    external: true
+  EMAIL_HOST_PASSWORD:
+    external: true

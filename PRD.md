@@ -2549,17 +2549,17 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 19 — Docker Swarm, Traefik, Cloudflare e deploy
 
-- [ ] Criar `stack.yml`.
-- [ ] Criar redes overlay.
-- [ ] Criar secrets.
-- [ ] Configurar Traefik.
-- [ ] Configurar DNS-01.
-- [ ] Configurar wildcard TLS.
-- [ ] Implementar resource limits.
-- [ ] Implementar restart policies.
-- [ ] Implementar start-first.
-- [ ] Implementar rollback.
-- [ ] Criar `scripts/deploy.sh`.
+- [X] Criar `stack.yml`.
+- [X] Criar redes overlay.
+- [X] Criar secrets.
+- [X] Configurar Traefik.
+- [X] Configurar DNS-01.
+- [X] Configurar wildcard TLS.
+- [X] Implementar resource limits.
+- [X] Implementar restart policies.
+- [X] Implementar start-first.
+- [X] Implementar rollback.
+- [X] Criar `scripts/deploy.sh`.
 
 ### Sprint 20 — Hardening, backup, resiliência e operação
 
