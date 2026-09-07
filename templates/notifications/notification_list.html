@@ -3,7 +3,7 @@
 {% block title %}Notificações — SCSI{% endblock %}
 
 {% block content %}
-<div class="space-y-6 max-w-4xl mx-auto">
+<div class="space-y-6 max-w-5xl mx-auto">
   <!-- Header -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
@@ -16,66 +16,133 @@
         {% endif %}
       </div>
       <p class="text-xs text-[#6B7280] mt-1">
-        Acompanhamento de relatórios gerados, processamentos assíncronos e alertas do sistema.
+        Acompanhamento centralizado de relatórios gerados, resumos de IA, alertas de renovação e avisos do sistema.
       </p>
     </div>
 
+    <!-- Mark All Read Action -->
     {% if unread_count > 0 %}
     <form method="post" action="{% url 'notifications:notification_mark_all_read' %}">
       {% csrf_token %}
-      <input type="hidden" name="next" value="{{ request.path }}">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
       <button
         type="submit"
-        class="inline-flex items-center gap-1.5 border border-black/10 hover:bg-black/5 text-[#0E0E0E] text-xs font-medium px-3.5 py-2 rounded-[10px] transition-colors"
+        class="inline-flex items-center gap-1.5 border border-black/10 hover:bg-black/5 text-[#0E0E0E] text-xs font-medium px-3.5 py-2 rounded-[10px] transition-colors shadow-sm"
       >
-        <iconify-icon icon="solar:check-read-linear"></iconify-icon>
+        <iconify-icon icon="solar:check-read-linear" class="text-base text-[#166534]"></iconify-icon>
         <span>Marcar Todas como Lidas</span>
       </button>
     </form>
     {% endif %}
   </div>
 
+  <!-- Filters & Tabs Bar -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-2.5 rounded-[12px] card-shadow card-border">
+    <!-- Tabs: Todas vs Não lidas -->
+    <div class="flex items-center gap-1 bg-black/5 p-1 rounded-[8px]">
+      <a
+        href="?filter=all{% if current_type %}&type={{ current_type }}{% endif %}"
+        class="px-3 py-1.5 rounded-[6px] text-xs font-medium transition-colors flex items-center gap-1.5 {% if current_filter != 'unread' %}bg-white text-[#0E0E0E] shadow-sm{% else %}text-[#6B7280] hover:text-[#0E0E0E]{% endif %}"
+      >
+        <iconify-icon icon="solar:bell-linear"></iconify-icon>
+        <span>Todas</span>
+        <span class="ml-1 text-[11px] font-mono px-1.5 py-0.2 rounded-full {% if current_filter != 'unread' %}bg-black/5 text-[#0E0E0E]{% else %}text-[#6B7280]{% endif %}">
+          {{ total_count }}
+        </span>
+      </a>
+      <a
+        href="?filter=unread{% if current_type %}&type={{ current_type }}{% endif %}"
+        class="px-3 py-1.5 rounded-[6px] text-xs font-medium transition-colors flex items-center gap-1.5 {% if current_filter == 'unread' %}bg-white text-[#0E0E0E] shadow-sm{% else %}text-[#6B7280] hover:text-[#0E0E0E]{% endif %}"
+      >
+        <iconify-icon icon="solar:unread-linear"></iconify-icon>
+        <span>Não Lidas</span>
+        {% if unread_count > 0 %}
+        <span class="ml-1 text-[11px] font-mono px-1.5 py-0.2 rounded-full bg-[#166534] text-white">
+          {{ unread_count }}
+        </span>
+        {% else %}
+        <span class="ml-1 text-[11px] font-mono px-1.5 py-0.2 rounded-full text-[#6B7280]">0</span>
+        {% endif %}
+      </a>
+    </div>
+
+    <!-- Filter by Type -->
+    <form method="get" class="flex items-center gap-2">
+      {% if current_filter == 'unread' %}
+      <input type="hidden" name="filter" value="unread">
+      {% endif %}
+      <div class="relative flex items-center">
+        <select
+          name="type"
+          onchange="this.form.submit()"
+          class="text-xs bg-[#FBFBFB] border border-black/10 rounded-[8px] px-3 py-1.5 pr-8 text-[#0E0E0E] focus:outline-none focus:ring-1 focus:ring-black/20 appearance-none"
+        >
+          <option value="">Todos os tipos</option>
+          {% for value, label in notification_types %}
+          <option value="{{ value }}" {% if current_type == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <iconify-icon icon="solar:alt-arrow-down-linear" class="absolute right-2.5 text-[#6B7280] pointer-events-none text-xs"></iconify-icon>
+      </div>
+
+      {% if current_type %}
+      <a
+        href="?filter={{ current_filter }}"
+        class="p-1.5 text-xs text-[#6B7280] hover:text-[#0E0E0E] rounded-[6px] hover:bg-black/5"
+        title="Limpar filtro de tipo"
+      >
+        <iconify-icon icon="solar:close-circle-linear" class="text-sm"></iconify-icon>
+      </a>
+      {% endif %}
+    </form>
+  </div>
+
   <!-- Notifications List -->
   <div class="bg-white rounded-[14px] card-shadow card-border overflow-hidden divide-y divide-black/5">
     {% for n in notifications %}
-    <div class="p-4 sm:p-5 flex items-start justify-between gap-4 {% if not n.is_read %}bg-emerald-50/30{% endif %} transition-colors">
+    <div class="p-4 sm:p-5 flex items-start justify-between gap-4 {% if not n.is_read %}bg-emerald-50/30{% endif %} hover:bg-black/[0.015] transition-colors">
       <div class="flex items-start gap-3.5 min-w-0">
         <!-- Icon -->
-        <div class="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0 text-lg
-          {% if n.type == 'REPORT_READY' %}bg-[#166534]/10 text-[#166534]
-          {% elif n.type == 'REPORT_FAILED' %}bg-[#D64545]/10 text-[#D64545]
-          {% elif n.type == 'AI_SUMMARY_READY' %}bg-[#4A90E2]/10 text-[#4A90E2]
-          {% else %}bg-black/5 text-[#0E0E0E]{% endif %}">
-          {% if n.type == 'REPORT_READY' %}
-          <iconify-icon icon="solar:document-text-linear"></iconify-icon>
-          {% elif n.type == 'REPORT_FAILED' %}
-          <iconify-icon icon="solar:danger-circle-linear"></iconify-icon>
-          {% elif n.type == 'AI_SUMMARY_READY' %}
-          <iconify-icon icon="solar:magic-stick-linear"></iconify-icon>
-          {% else %}
-          <iconify-icon icon="solar:bell-linear"></iconify-icon>
-          {% endif %}
+        <div class="w-10 h-10 rounded-[10px] flex items-center justify-center flex-shrink-0 text-xl {{ n.icon_style_class }}">
+          <iconify-icon icon="{{ n.icon_name }}"></iconify-icon>
         </div>
 
         <!-- Content -->
-        <div class="space-y-1 min-w-0">
-          <div class="flex items-center gap-2">
-            <h3 class="text-xs font-semibold text-[#0E0E0E]">{{ n.title }}</h3>
+        <div class="space-y-1.5 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-[4px] bg-black/5 text-[#0E0E0E]/70">
+              {{ n.get_type_display }}
+            </span>
+            <h3 class="text-xs font-semibold text-[#0E0E0E]">
+              {% if n.get_action_url %}
+              <a href="{% url 'notifications:notification_go' n.pk %}" class="hover:text-[#166534] hover:underline">
+                {{ n.title }}
+              </a>
+              {% else %}
+              {{ n.title }}
+              {% endif %}
+            </h3>
             {% if not n.is_read %}
-            <span class="w-2 h-2 rounded-full bg-[#166534]"></span>
+            <span class="inline-block w-2 h-2 rounded-full bg-[#166534]" title="Não lida"></span>
             {% endif %}
           </div>
-          <p class="text-xs text-[#6B7280] leading-relaxed">{{ n.message }}</p>
 
-          <!-- Payload download action if report -->
-          {% if n.payload.download_url %}
-          <div class="pt-1.5">
+          <p class="text-xs text-[#6B7280] leading-relaxed break-words">{{ n.message }}</p>
+
+          <!-- Direct Action or Download Link if available in payload -->
+          {% if n.get_action_url %}
+          <div class="pt-1 flex items-center gap-3">
             <a
-              href="{{ n.payload.download_url }}"
-              class="inline-flex items-center gap-1 text-xs font-medium text-[#166534] hover:underline"
+              href="{% url 'notifications:notification_go' n.pk %}"
+              class="inline-flex items-center gap-1.5 text-xs font-medium text-[#166534] hover:underline bg-[#166534]/5 px-2.5 py-1 rounded-[6px]"
             >
+              {% if n.payload.download_url %}
               <iconify-icon icon="solar:download-minimalistic-linear"></iconify-icon>
               <span>Baixar Relatório Pronto</span>
+              {% else %}
+              <iconify-icon icon="solar:arrow-right-linear"></iconify-icon>
+              <span>Ver Detalhes</span>
+              {% endif %}
             </a>
           </div>
           {% endif %}
@@ -86,28 +153,65 @@
         </div>
       </div>
 
-      <!-- Mark as Read Button -->
-      {% if not n.is_read %}
-      <form method="post" action="{% url 'notifications:notification_mark_read' n.pk %}" class="flex-shrink-0">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.path }}">
-        <button
-          type="submit"
-          class="p-1.5 text-[#6B7280] hover:text-[#166534] hover:bg-black/5 rounded-[8px] transition-colors"
-          title="Marcar como lida"
-        >
-          <iconify-icon icon="solar:check-circle-linear" class="text-base"></iconify-icon>
-        </button>
-      </form>
-      {% endif %}
+      <!-- Actions: Mark as read / unread -->
+      <div class="flex items-center gap-1 flex-shrink-0">
+        {% if not n.is_read %}
+        <form method="post" action="{% url 'notifications:notification_mark_read' n.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button
+            type="submit"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-[#6B7280] hover:text-[#166534] hover:bg-black/5 rounded-[8px] transition-colors"
+            title="Marcar como lida"
+          >
+            <iconify-icon icon="solar:check-circle-linear" class="text-base"></iconify-icon>
+            <span class="hidden sm:inline">Lida</span>
+          </button>
+        </form>
+        {% else %}
+        <form method="post" action="{% url 'notifications:notification_mark_unread' n.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button
+            type="submit"
+            class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5 rounded-[8px] transition-colors"
+            title="Marcar como não lida"
+          >
+            <iconify-icon icon="solar:eye-closed-linear" class="text-base"></iconify-icon>
+            <span class="hidden sm:inline">Não lida</span>
+          </button>
+        </form>
+        {% endif %}
+      </div>
     </div>
     {% empty %}
-    <div class="py-12 px-4 text-center space-y-2">
+    <div class="py-14 px-4 text-center space-y-3">
       <div class="w-12 h-12 rounded-full bg-black/5 flex items-center justify-center mx-auto text-[#6B7280] text-xl">
         <iconify-icon icon="solar:bell-off-linear"></iconify-icon>
       </div>
-      <h3 class="text-sm font-medium text-[#0E0E0E]">Nenhuma notificação</h3>
-      <p class="text-xs text-[#6B7280]">Você não possui alertas ou notificações pendentes.</p>
+      <div>
+        <h3 class="text-sm font-medium text-[#0E0E0E]">Nenhuma notificação encontrada</h3>
+        <p class="text-xs text-[#6B7280] mt-0.5">
+          {% if current_filter == 'unread' %}
+          Você não possui nenhuma notificação não lida no momento.
+          {% elif current_type %}
+          Nenhuma notificação para a categoria selecionada.
+          {% else %}
+          Você está em dia! Não há notificações pendentes.
+          {% endif %}
+        </p>
+      </div>
+      {% if current_filter == 'unread' or current_type %}
+      <div class="pt-2">
+        <a
+          href="{% url 'notifications:notification_list' %}"
+          class="inline-flex items-center gap-1.5 text-xs font-medium text-[#166534] hover:underline"
+        >
+          <iconify-icon icon="solar:restart-linear"></iconify-icon>
+          <span>Limpar filtros</span>
+        </a>
+      </div>
+      {% endif %}
     </div>
     {% endfor %}
   </div>
@@ -118,10 +222,20 @@
     <div>Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</div>
     <div class="flex items-center gap-2">
       {% if page_obj.has_previous %}
-      <a href="?page={{ page_obj.previous_page_number }}" class="px-3 py-1.5 border border-black/10 rounded-[8px] hover:bg-black/5 text-[#0E0E0E]">Anterior</a>
+      <a
+        href="?page={{ page_obj.previous_page_number }}{% if current_filter == 'unread' %}&filter=unread{% endif %}{% if current_type %}&type={{ current_type }}{% endif %}"
+        class="px-3 py-1.5 border border-black/10 rounded-[8px] hover:bg-black/5 text-[#0E0E0E]"
+      >
+        Anterior
+      </a>
       {% endif %}
       {% if page_obj.has_next %}
-      <a href="?page={{ page_obj.next_page_number }}" class="px-3 py-1.5 border border-black/10 rounded-[8px] hover:bg-black/5 text-[#0E0E0E]">Próxima</a>
+      <a
+        href="?page={{ page_obj.next_page_number }}{% if current_filter == 'unread' %}&filter=unread{% endif %}{% if current_type %}&type={{ current_type }}{% endif %}"
+        class="px-3 py-1.5 border border-black/10 rounded-[8px] hover:bg-black/5 text-[#0E0E0E]"
+      >
+        Próxima
+      </a>
       {% endif %}
     </div>
   </div>

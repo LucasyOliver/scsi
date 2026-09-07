@@ -2501,12 +2501,12 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 15 — Notificações
 
-- [ ] Criar Notification model.
-- [ ] Criar listagem.
-- [ ] Criar estado lido/não lido.
-- [ ] Integrar tasks.
-- [ ] Integrar relatórios.
-- [ ] Integrar IA.
+- [X] Criar Notification model.
+- [X] Criar listagem.
+- [X] Criar estado lido/não lido.
+- [X] Integrar tasks.
+- [X] Integrar relatórios.
+- [X] Integrar IA.
 
 ### Sprint 16 — Landing, onboarding e planos
 

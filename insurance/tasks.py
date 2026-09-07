@@ -6,9 +6,11 @@ Implements automated renewal checking and alerts (PRD Section 24.2, 35.1).
 import logging
 from celery import shared_task
 from django.utils import timezone
+from django.urls import reverse
 from core.celery_base import SCSIBaseTask
 from insurance.models import Policy, PolicyStatus, Renewal, RenewalStatus
-from notifications.models import Notification, NotificationType
+from notifications.models import NotificationType
+from notifications.services import NotificationService
 
 logger = logging.getLogger(__name__)
 
@@ -59,15 +61,26 @@ def check_upcoming_renewals_task(self, days_ahead: int = 30):
             # Dispatch notification to brokerage users
             first_member = policy.tenant.memberships.filter(is_active=True).select_related('user').first()
             if first_member and first_member.user:
-                Notification.objects.create(
+                action_url = ''
+                try:
+                    action_url = reverse('insurance:policy_detail', kwargs={'pk': policy.id})
+                except Exception:
+                    pass
+
+                NotificationService.notify_user(
                     tenant=policy.tenant,
                     user=first_member.user,
-                    type=NotificationType.SYSTEM,
+                    notification_type=NotificationType.RENEWAL_ALERT,
                     title=f'Alerta de Renovação: Apólice #{policy.policy_number}',
                     message=(
                         f'A apólice do cliente {policy.client.name} ({policy.branch.name} / {policy.insurer.name}) '
                         f'vence em {policy.end_date.strftime("%d/%m/%Y")}. Uma oportunidade de renovação foi aberta.'
-                    )
+                    ),
+                    payload={
+                        'policy_id': policy.id,
+                        'renewal_id': renewal.id,
+                        'action_url': action_url,
+                    }
                 )
                 notifications_sent += 1
 

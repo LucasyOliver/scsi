@@ -42,6 +42,29 @@ class AISummaryService:
         return cls.MODEL_TYPE_MAPPING.get(model_name.lower().strip(), SummaryType.GENERAL)
 
     @classmethod
+    def get_entity_url(cls, content_type_model: str, object_id: int) -> str:
+        '''
+        Resolves reverse detail URL for a summarized entity.
+        '''
+        try:
+            from django.urls import reverse
+            mapping = {
+                'client': ('clients:client_detail', 'pk'),
+                'policy': ('insurance:policy_detail', 'pk'),
+                'proposal': ('insurance:proposal_detail', 'pk'),
+                'claim': ('claims:claim_detail', 'pk'),
+                'negotiation': ('crm:negotiation_detail', 'pk'),
+                'renewal': ('insurance:renewal_detail', 'pk'),
+            }
+            clean_model = content_type_model.lower().strip()
+            if clean_model in mapping:
+                view_name, pk_key = mapping[clean_model]
+                return reverse(view_name, kwargs={pk_key: object_id})
+        except Exception:
+            pass
+        return ''
+
+    @classmethod
     def serialize_entity_context(cls, entity: Any, summary_type: str) -> str:
         '''
         Serializes a domain entity into a structured, injection-safe text payload.
@@ -259,6 +282,7 @@ class AISummaryService:
 
             # 7. Notify requesting user (PRD Section 37.2)
             if summary.user:
+                action_url = cls.get_entity_url(summary.content_type.model, summary.object_id)
                 NotificationService.notify_user(
                     tenant=summary.tenant,
                     user=summary.user,
@@ -269,6 +293,7 @@ class AISummaryService:
                         'summary_id': summary.id,
                         'content_type': summary.content_type.model,
                         'object_id': summary.object_id,
+                        'action_url': action_url,
                     }
                 )
 
@@ -283,6 +308,7 @@ class AISummaryService:
 
             # Notify user of failure
             if summary.user:
+                action_url = cls.get_entity_url(summary.content_type.model, summary.object_id)
                 NotificationService.notify_user(
                     tenant=summary.tenant,
                     user=summary.user,
@@ -293,6 +319,7 @@ class AISummaryService:
                         'summary_id': summary.id,
                         'content_type': summary.content_type.model,
                         'object_id': summary.object_id,
+                        'action_url': action_url,
                     }
                 )
 

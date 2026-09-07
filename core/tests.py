@@ -230,7 +230,7 @@ class CeleryResilienceAndTasksTestCase(TestCase):
         # Verify Notification exists
         notification = Notification.objects.filter(
             tenant=self.tenant,
-            type=NotificationType.SYSTEM
+            type=NotificationType.RENEWAL_ALERT
         ).first()
         self.assertIsNotNone(notification)
         self.assertIn('POL-RENEWAL-01', notification.title)
