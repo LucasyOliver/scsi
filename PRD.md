@@ -2448,15 +2448,15 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 11 — Infra Celery/RabbitMQ/Redis
 
-- [ ] Configurar Celery.
-- [ ] Configurar RabbitMQ broker.
-- [ ] Configurar Redis backend/cache.
-- [ ] Criar worker.
-- [ ] Criar beat.
-- [ ] Implementar waits.
-- [ ] Implementar retries.
-- [ ] Implementar timeouts.
-- [ ] Integrar `dj-celery-panel`.
+- [X] Configurar Celery.
+- [X] Configurar RabbitMQ broker.
+- [X] Configurar Redis backend/cache.
+- [X] Criar worker.
+- [X] Criar beat.
+- [X] Implementar waits.
+- [X] Implementar retries.
+- [X] Implementar timeouts.
+- [X] Integrar `dj-celery-panel`.
 
 **Aceite:** worker e beat nunca executam migrations e não estão em `traefik_public`.
 

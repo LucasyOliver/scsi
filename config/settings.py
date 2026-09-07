@@ -5,6 +5,7 @@ Unified single settings file adhering to ADR-011 and Twelve-Factor App methodolo
 
 from pathlib import Path
 import environ
+from celery.schedules import crontab
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -63,6 +64,10 @@ INSTALLED_APPS = [
     'files.apps.FilesConfig',
     'notifications.apps.NotificationsConfig',
     'reports.apps.ReportsConfig',
+
+    # Celery monitoring panel (Sprint 11, PRD Section 2.7)
+    'dj_control_room_base',
+    'dj_celery_panel',
 ]
 
 AUTH_USER_MODEL = 'accounts.CustomUser'
@@ -115,7 +120,7 @@ DATABASES = {
     )
 }
 
-# Cache & Result Backend (Redis mandatory)
+# Cache & Result Backend (Redis mandatory - ADR-005, PRD Section 24.1)
 CACHES = {
     'default': {
         'BACKEND': 'django_redis.cache.RedisCache',
@@ -123,18 +128,73 @@ CACHES = {
         'OPTIONS': {
             'CLIENT_CLASS': 'django_redis.client.DefaultClient',
             'KEY_PREFIX': 'scsi',
+            'SOCKET_CONNECT_TIMEOUT': 5,
+            'SOCKET_TIMEOUT': 5,
+            'RETRY_ON_TIMEOUT': True,
         }
     }
 }
 
-# Celery Task Queue Settings
+# ==============================================================================
+# Celery / RabbitMQ / Redis Asynchronous Task Pipeline (Sprint 11, PRD Section 24)
+# ==============================================================================
+# 1. Broker: RabbitMQ mandatory (ADR-005)
 CELERY_BROKER_URL = env('CELERY_BROKER_URL', default='amqp://scsi_user:scsi_password@localhost:5672//')
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    'visibility_timeout': 3600,
+    'max_retries': 5,
+    'interval_start': 0,
+    'interval_step': 0.2,
+    'interval_max': 0.5,
+}
+
+# 2. Result Backend: Redis mandatory (ADR-005)
 CELERY_RESULT_BACKEND = env('REDIS_URL', default='redis://localhost:6379/0')
+CELERY_RESULT_EXTENDED = True
+CELERY_RESULT_EXPIRES = 86400  # 24 hours result persistence in Redis
+CELERY_TASK_TRACK_STARTED = True
+
+# 3. Serialization and Timezone
 CELERY_TIMEZONE = env('TIME_ZONE', default='America/Sao_Paulo')
+CELERY_ENABLE_UTC = True
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
-CELERY_TASK_TRACK_STARTED = True
+
+# 4. Timeouts and Limits (PRD Section 24.3)
+CELERY_TASK_TIME_LIMIT = 300       # Hard execution timeout (5 minutes - SIGKILL)
+CELERY_TASK_SOFT_TIME_LIMIT = 240  # Soft timeout (4 minutes - raises SoftTimeLimitExceeded)
+
+# 5. Routing and Queues
+CELERY_TASK_DEFAULT_QUEUE = 'default'
+CELERY_TASK_QUEUES = {
+    'default': {'exchange': 'default', 'routing_key': 'default'},
+    'reports': {'exchange': 'reports', 'routing_key': 'reports'},
+    'notifications': {'exchange': 'notifications', 'routing_key': 'notifications'},
+    'ai': {'exchange': 'ai', 'routing_key': 'ai'},
+    'periodic': {'exchange': 'periodic', 'routing_key': 'periodic'},
+}
+CELERY_TASK_ROUTES = {
+    'reports.tasks.*': {'queue': 'reports'},
+    'notifications.tasks.*': {'queue': 'notifications'},
+    'ai.tasks.*': {'queue': 'ai'},
+    'insurance.tasks.*': {'queue': 'periodic'},
+}
+
+# 6. Periodic Beat Schedules (PRD Section 24.2)
+CELERY_BEAT_SCHEDULE = {
+    'daily-renewal-reminders': {
+        'task': 'insurance.tasks.check_upcoming_renewals_task',
+        'schedule': crontab(hour=7, minute=0),  # Daily at 07:00 AM
+        'options': {'queue': 'periodic'},
+    },
+    'daily-cleanup-expired-reports': {
+        'task': 'reports.tasks.cleanup_expired_reports_task',
+        'schedule': crontab(hour=3, minute=0),  # Daily at 03:00 AM
+        'options': {'queue': 'periodic'},
+    },
+}
 
 # Artificial Intelligence Settings (OpenAI GPT-5.5-mini)
 OPENAI_API_KEY = env('OPENAI_API_KEY', default='')

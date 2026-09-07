@@ -28,6 +28,9 @@ services:
       - .:/app
       - static_data:/app/staticfiles
       - media_data:/app/media
+    networks:
+      - traefik_public
+      - scsi_v1_internal
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8000/health/ || exit 1"]
       interval: 10s
@@ -45,6 +48,8 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - scsi_v1_internal
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U scsi_user -d scsi_db"]
       interval: 5s
@@ -58,6 +63,8 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    networks:
+      - scsi_v1_internal
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -76,6 +83,8 @@ services:
       - "15672:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - scsi_v1_internal
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
       interval: 10s
@@ -87,7 +96,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    command: celery -A config worker -l INFO
+    command: celery -A config worker -l INFO -c 4 -Q default,reports,notifications,ai,periodic
     env_file:
       - .env
     environment:
@@ -104,6 +113,9 @@ services:
     volumes:
       - .:/app
       - media_data:/app/media
+    networks:
+      - scsi_v1_internal
+      - scsi_v1_egress
 
   celery_beat:
     build:
@@ -123,6 +135,9 @@ services:
         condition: service_healthy
     volumes:
       - .:/app
+    networks:
+      - scsi_v1_internal
+      - scsi_v1_egress
 
 volumes:
   postgres_data:
@@ -130,3 +145,14 @@ volumes:
   rabbitmq_data:
   media_data:
   static_data:
+
+networks:
+  scsi_v1_internal:
+    name: scsi_v1_internal
+    driver: bridge
+  scsi_v1_egress:
+    name: scsi_v1_egress
+    driver: bridge
+  traefik_public:
+    name: traefik_public
+    driver: bridge

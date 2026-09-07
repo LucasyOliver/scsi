@@ -13,6 +13,7 @@ urlpatterns = [
 
     # Administrative Django interface
     path('admin/', admin.site.urls),
+    path('admin/celery/', include('dj_celery_panel.urls')),
 
     # Authentication and user accounts (Sprint 2)
     path('accounts/', include('accounts.urls')),
