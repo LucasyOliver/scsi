@@ -22,8 +22,22 @@ env_file = BASE_DIR / '.env'
 if env_file.exists():
     environ.Env.read_env(env_file)
 
+def get_secret(secret_name, default=None):
+    """
+    Reads a secret from Docker Secrets (/run/secrets/<name>) or falls back to environment.
+    Adheres to PRD Section 29.2 and ADR-008.
+    """
+    secret_path = Path('/run/secrets') / secret_name
+    if secret_path.exists():
+        try:
+            return secret_path.read_text(encoding='utf-8').strip()
+        except Exception:
+            pass
+    return env(secret_name, default=default)
+
+
 # Security Settings
-SECRET_KEY = env('SECRET_KEY', default='django-insecure-default-change-me-immediately')
+SECRET_KEY = get_secret('DJANGO_SECRET_KEY', default=env('SECRET_KEY', default='django-insecure-default-change-me-immediately'))
 DEBUG = env('DEBUG', default=False)
 ALLOWED_HOSTS = env.list(
     'ALLOWED_HOSTS',
@@ -33,6 +47,18 @@ CSRF_TRUSTED_ORIGINS = env.list(
     'CSRF_TRUSTED_ORIGINS',
     default=['http://localhost:8000', 'https://scsi.digital', 'https://*.scsi.digital']
 )
+
+# Proxy and SSL Security (PRD Section 28, 42, 46.25)
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+USE_X_FORWARDED_PORT = True
+
+SECURE_SSL_REDIRECT = env.bool('SECURE_SSL_REDIRECT', default=False)
+SESSION_COOKIE_SECURE = env.bool('SESSION_COOKIE_SECURE', default=False)
+CSRF_COOKIE_SECURE = env.bool('CSRF_COOKIE_SECURE', default=False)
+SECURE_BROWSER_XSS_FILTER = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
 
 # Application definition
 INSTALLED_APPS = [
@@ -252,4 +278,58 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 DJ_CELERY_PANEL_SETTINGS = {
     'REQUIRE_SUPERUSER': True,
 }
+
+# Structured Production Logging (PRD Sections 41, 42, 44, 47 and Sprint 20)
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '[{asctime}] [{levelname}] [{name}]: {message}',
+            'style': '{',
+        },
+        'simple': {
+            'format': '[{levelname}] {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'verbose',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': env('DJANGO_LOG_LEVEL', default='INFO'),
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console'],
+            'level': env('DJANGO_LOG_LEVEL', default='INFO'),
+            'propagate': False,
+        },
+        'django.security': {
+            'handlers': ['console'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
+        'django.request': {
+            'handlers': ['console'],
+            'level': 'ERROR',
+            'propagate': False,
+        },
+        'ai': {
+            'handlers': ['console'],
+            'level': env('DJANGO_LOG_LEVEL', default='INFO'),
+            'propagate': False,
+        },
+        'core': {
+            'handlers': ['console'],
+            'level': env('DJANGO_LOG_LEVEL', default='INFO'),
+            'propagate': False,
+        },
+    },
+}
+
 

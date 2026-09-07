@@ -2563,19 +2563,19 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 20 — Hardening, backup, resiliência e operação
 
-- [ ] Criar `scripts/backup.sh`.
-- [ ] Validar restore.
-- [ ] Revisar tenant isolation.
-- [ ] Revisar file authorization.
-- [ ] Revisar IA tools.
-- [ ] Revisar logs.
-- [ ] Executar restart test.
-- [ ] Executar update sem downtime.
-- [ ] Executar rollback test.
-- [ ] Validar healthchecks.
-- [ ] Validar HTTPS.
-- [ ] Validar DNS-01.
-- [ ] Revisar capacidade e limites.
+- [X] Criar `scripts/backup.sh`.
+- [X] Validar restore.
+- [X] Revisar tenant isolation.
+- [X] Revisar file authorization.
+- [X] Revisar IA tools.
+- [X] Revisar logs.
+- [X] Executar restart test.
+- [X] Executar update sem downtime.
+- [X] Executar rollback test.
+- [X] Validar healthchecks.
+- [X] Validar HTTPS.
+- [X] Validar DNS-01.
+- [X] Revisar capacidade e limites.
 
 ---
 
