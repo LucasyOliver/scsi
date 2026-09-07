@@ -49,7 +49,9 @@ from insurance.models import (
 )
 from insurers.models import Insurer
 from tenants.models import Tenant, TenantMembership, TenantMembershipRole, TenantPlan
+from tenants.forms import TenantOnboardingForm
 from tenants.services import DashboardService
+from tenants.validators import format_cnpj, is_valid_cnpj, validate_cnpj, validate_legal_name
 
 User = get_user_model()
 
@@ -798,3 +800,167 @@ class DashboardSubsystemTestCase(TestCase):
         # Test refresh parameter ?refresh=1
         refresh_response = self.client.get(f'{url}?refresh=1')
         self.assertEqual(refresh_response.status_code, 200)
+
+
+class TenantOnboardingTestCase(TestCase):
+    '''
+    Tests for Tenant Onboarding, CNPJ and Razão Social validation,
+    and automatic Free plan assignment (RF-02, RF-27, Sprint 16).
+    '''
+
+    def test_cnpj_validator_functions(self):
+        # Valid CNPJs
+        self.assertTrue(is_valid_cnpj('61.198.164/0001-60'))  # Porto Seguro
+        self.assertTrue(is_valid_cnpj('00.000.000/0001-91'))  # Banco do Brasil
+        self.assertTrue(is_valid_cnpj('33.000.167/0001-01'))  # Petrobras
+        self.assertTrue(is_valid_cnpj('61198164000160'))      # Raw digits
+
+        # Invalid CNPJs
+        self.assertFalse(is_valid_cnpj(''))
+        self.assertFalse(is_valid_cnpj('1234567890'))         # Too short
+        self.assertFalse(is_valid_cnpj('123456789012345'))    # Too long
+        self.assertFalse(is_valid_cnpj('00000000000000'))     # Repeating digits
+        self.assertFalse(is_valid_cnpj('11111111111111'))     # Repeating digits
+        self.assertFalse(is_valid_cnpj('61.198.164/0001-99')) # Bad check digits
+
+        # Format helper
+        self.assertEqual(format_cnpj('61198164000160'), '61.198.164/0001-60')
+
+    def test_legal_name_validator_functions(self):
+        # Valid corporate names
+        self.assertIsNone(validate_legal_name('Seguro Fácil Corretagem Ltda'))
+        self.assertIsNone(validate_legal_name('Alpha Seguros S.A.'))
+
+        # Invalid corporate names
+        from django.core.exceptions import ValidationError
+        with self.assertRaises(ValidationError):
+            validate_legal_name('ABC')  # Too short (< 5 chars)
+        with self.assertRaises(ValidationError):
+            validate_legal_name('1234567')  # No alphabetic characters
+
+    def test_onboarding_form_valid_data(self):
+        form_data = {
+            'user_email': 'novo.titular@corretorapro.com.br',
+            'user_password': 'SuperPassword123!',
+            'user_first_name': 'Rodrigo',
+            'user_last_name': 'Mendes',
+            'tenant_name': 'Pro Seguros',
+            'tenant_legal_name': 'Pro Corretora de Seguros Ltda',
+            'tenant_tax_id': '61.198.164/0001-60',
+            'tenant_phone': '(11) 9999-8888',
+        }
+        form = TenantOnboardingForm(data=form_data)
+        self.assertTrue(form.is_valid(), form.errors)
+
+        tenant, user, membership = form.save()
+        self.assertEqual(tenant.name, 'Pro Seguros')
+        self.assertEqual(tenant.legal_name, 'Pro Corretora de Seguros Ltda')
+        self.assertEqual(tenant.tax_id, '61.198.164/0001-60')
+        self.assertEqual(tenant.plan, TenantPlan.FREE)  # Mandatory Free plan
+        self.assertTrue(tenant.is_active)
+
+        self.assertEqual(user.email, 'novo.titular@corretorapro.com.br')
+        self.assertEqual(membership.tenant, tenant)
+        self.assertEqual(membership.user, user)
+        self.assertEqual(membership.role, TenantMembershipRole.OWNER)
+
+    def test_onboarding_form_invalid_cnpj(self):
+        form_data = {
+            'user_email': 'erro.cnpj@corretora.com.br',
+            'user_password': 'SuperPassword123!',
+            'user_first_name': 'Ana',
+            'user_last_name': 'Costa',
+            'tenant_name': 'Corretora Inválida',
+            'tenant_legal_name': 'Corretora Inválida Ltda',
+            'tenant_tax_id': '61.198.164/0001-99',  # Invalid check digit
+        }
+        form = TenantOnboardingForm(data=form_data)
+        self.assertFalse(form.is_valid())
+        self.assertIn('tenant_tax_id', form.errors)
+        self.assertIn('dígitos verificadores', form.errors['tenant_tax_id'][0])
+
+    def test_onboarding_form_invalid_legal_name(self):
+        form_data = {
+            'user_email': 'erro.razao@corretora.com.br',
+            'user_password': 'SuperPassword123!',
+            'user_first_name': 'Ana',
+            'user_last_name': 'Costa',
+            'tenant_name': 'Corretora Inválida',
+            'tenant_legal_name': '123',  # Too short and no letters
+            'tenant_tax_id': '61.198.164/0001-60',
+        }
+        form = TenantOnboardingForm(data=form_data)
+        self.assertFalse(form.is_valid())
+        self.assertIn('tenant_legal_name', form.errors)
+
+    def test_onboarding_form_duplicate_cnpj(self):
+        Tenant.objects.create(
+            name='Corretora Existente',
+            legal_name='Corretora Existente Ltda',
+            tax_id='61.198.164/0001-60',
+            plan=TenantPlan.FREE,
+        )
+        form_data = {
+            'user_email': 'dup@corretora.com.br',
+            'user_password': 'SuperPassword123!',
+            'user_first_name': 'Ana',
+            'user_last_name': 'Costa',
+            'tenant_name': 'Nova Corretora',
+            'tenant_legal_name': 'Nova Corretora Ltda',
+            'tenant_tax_id': '61198164000160',  # Same CNPJ unformatted
+        }
+        form = TenantOnboardingForm(data=form_data)
+        self.assertFalse(form.is_valid())
+        self.assertIn('tenant_tax_id', form.errors)
+        self.assertIn('Já existe uma corretora cadastrada', form.errors['tenant_tax_id'][0])
+
+    def test_onboarding_view_get(self):
+        resp = self.client.get(reverse('tenants:onboarding'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertTemplateUsed(resp, 'tenants/onboarding.html')
+        self.assertContains(resp, 'Cadastre sua Corretora')
+        self.assertContains(resp, 'Plano Gratuito Habilitado')
+
+    def test_onboarding_view_post_success(self):
+        post_data = {
+            'user_email': 'titular.onboarding@test.com.br',
+            'user_password': 'SecurePassword456!',
+            'user_first_name': 'Lucas',
+            'user_last_name': 'Ferreira',
+            'tenant_name': 'Titan Seguros',
+            'tenant_legal_name': 'Titan Corretora de Seguros Ltda',
+            'tenant_tax_id': '33.000.167/0001-01',
+            'tenant_phone': '(21) 2222-3333',
+        }
+        resp = self.client.post(reverse('tenants:onboarding'), data=post_data)
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.url, reverse('tenants:dashboard'))
+
+        # Check tenant created
+        tenant = Tenant.objects.filter(tax_id='33.000.167/0001-01').first()
+        self.assertIsNotNone(tenant)
+        self.assertEqual(tenant.plan, TenantPlan.FREE)
+
+        # Check user logged in and active tenant in session
+        self.assertIn('_auth_user_id', self.client.session)
+        self.assertEqual(self.client.session['active_tenant_id'], str(tenant.id))
+
+    def test_onboarding_view_post_validation_error(self):
+        post_data = {
+            'user_email': 'invalido@test.com.br',
+            'user_password': '123',
+            'tenant_name': '',  # empty
+            'tenant_legal_name': '123',  # invalid
+            'tenant_tax_id': '00000000000000',  # invalid repeating CNPJ
+        }
+        resp = self.client.post(reverse('tenants:onboarding'), data=post_data)
+        self.assertEqual(resp.status_code, 200)
+        self.assertTemplateUsed(resp, 'tenants/onboarding.html')
+        self.assertFormError(resp.context['form'], 'tenant_name', 'Este campo é obrigatório.')
+        self.assertFormError(resp.context['form'], 'tenant_tax_id', 'CNPJ inválido. Os dígitos verificadores informados são inconsistentes.')
+
+    def test_accounts_register_redirects_to_onboarding(self):
+        resp = self.client.get(reverse('accounts:register'))
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.url, reverse('tenants:onboarding'))
+

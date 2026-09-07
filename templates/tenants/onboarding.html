@@ -3,114 +3,187 @@
 {% block title %}Cadastro de Corretora — Onboarding SCSI{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto pt-4 pb-12">
-  <div class="text-center mb-8">
+<div class="max-w-5xl mx-auto pt-4 pb-12">
+  <!-- Header -->
+  <div class="text-center mb-8 max-w-2xl mx-auto">
     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] text-xs font-semibold bg-[#166534]/10 text-[#166534] mb-3">
       <span class="w-2 h-2 rounded-full bg-[#166534] animate-pulse"></span>
-      Plano Gratuito Habilitado
+      Plano Gratuito Habilitado (Sem Cartão)
     </span>
     <h1 class="text-3xl font-medium tracking-tight text-[#0E0E0E]">Cadastre sua Corretora</h1>
     <p class="text-sm text-[#6B7280] mt-1.5">
-      Comece a gerenciar clientes, propostas e apólices em uma plataforma multi-tenant segura e inteligente.
+      Configure seu ambiente corporativo com isolamento de dados estrito, automação de apólices e inteligência artificial.
     </p>
   </div>
 
-  <div class="bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
-    <form method="post" novalidate class="space-y-6">
-      {% csrf_token %}
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <!-- Form Card (8 cols) -->
+    <div class="lg:col-span-8 bg-white rounded-[14px] card-shadow card-border p-6 md:p-8">
+      <form method="post" novalidate class="space-y-6">
+        {% csrf_token %}
 
-      {% if form.non_field_errors %}
-      <div class="p-3.5 rounded-[10px] bg-[#D64545]/10 border border-[#D64545]/20 text-[#D64545] text-xs font-medium space-y-1">
-        {% for error in form.non_field_errors %}
-        <p>{{ error }}</p>
-        {% endfor %}
-      </div>
-      {% endif %}
+        {% if form.non_field_errors %}
+        <div class="p-3.5 rounded-[10px] bg-[#D64545]/10 border border-[#D64545]/20 text-[#D64545] text-xs font-medium space-y-1">
+          {% for error in form.non_field_errors %}
+          <p>{{ error }}</p>
+          {% endfor %}
+        </div>
+        {% endif %}
 
-      <!-- Seção 1: Dados da Corretora -->
-      <div>
-        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
-          <iconify-icon icon="solar:buildings-linear" class="text-[#166534] text-base"></iconify-icon>
-          <span>1. Dados da Corretora (Pessoa Jurídica)</span>
-        </h2>
+        <!-- Seção 1: Dados da Corretora -->
+        <div>
+          <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
+            <iconify-icon icon="solar:buildings-linear" class="text-[#166534] text-base"></iconify-icon>
+            <span>1. Dados da Corretora (Pessoa Jurídica)</span>
+          </h2>
 
-        <div class="space-y-4">
-          <div>
-            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
-              Nome Fantasia da Corretora *
-            </label>
-            {{ form.tenant_name }}
-            {% if form.tenant_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.tenant_name.errors.0 }}</p>{% endif %}
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-4">
             <div>
               <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
-                Razão Social *
+                Nome Fantasia da Corretora *
               </label>
-              {{ form.tenant_legal_name }}
-              {% if form.tenant_legal_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.tenant_legal_name.errors.0 }}</p>{% endif %}
+              {{ form.tenant_name }}
+              {% if form.tenant_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.tenant_name.errors.0 }}</p>{% endif %}
+              <p class="text-[11px] text-[#6B7280] mt-1">Nome comercial como sua corretora é conhecida pelos segurados.</p>
             </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
+                  Razão Social *
+                </label>
+                {{ form.tenant_legal_name }}
+                {% if form.tenant_legal_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.tenant_legal_name.errors.0 }}</p>{% endif %}
+                <p class="text-[11px] text-[#6B7280] mt-1">Nome oficial registrado na Receita Federal.</p>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
+                  CNPJ (14 dígitos) *
+                </label>
+                {{ form.tenant_tax_id }}
+                {% if form.tenant_tax_id.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.tenant_tax_id.errors.0 }}</p>{% endif %}
+                <p class="text-[11px] text-[#6B7280] mt-1">Apenas dígitos ou formatado (00.000.000/0001-00).</p>
+              </div>
+            </div>
+
             <div>
               <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
-                CNPJ (14 dígitos) *
+                Telefone Comercial
               </label>
-              {{ form.tenant_tax_id }}
-              {% if form.tenant_tax_id.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.tenant_tax_id.errors.0 }}</p>{% endif %}
+              {{ form.tenant_phone }}
+              {% if form.tenant_phone.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.tenant_phone.errors.0 }}</p>{% endif %}
             </div>
           </div>
+        </div>
 
-          <div>
-            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">
-              Telefone Comercial
-            </label>
-            {{ form.tenant_phone }}
+        <!-- Seção 2: Usuário Administrador / Titular -->
+        <div class="pt-4">
+          <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
+            <iconify-icon icon="solar:user-bold" class="text-[#166534] text-base"></iconify-icon>
+            <span>2. Titular da Conta (Administrador)</span>
+          </h2>
+
+          <div class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Nome *</label>
+                {{ form.user_first_name }}
+                {% if form.user_first_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_first_name.errors.0 }}</p>{% endif %}
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Sobrenome *</label>
+                {{ form.user_last_name }}
+                {% if form.user_last_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_last_name.errors.0 }}</p>{% endif %}
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">E-mail Corporativo *</label>
+              {{ form.user_email }}
+              {% if form.user_email.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_email.errors.0 }}</p>{% endif %}
+              <p class="text-[11px] text-[#6B7280] mt-1">Será utilizado para acessar o painel e receber notificações do sistema.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Senha de Acesso *</label>
+              {{ form.user_password }}
+              {% if form.user_password.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_password.errors.0 }}</p>{% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4">
+          <button type="submit" class="w-full bg-[#166534] text-white text-sm font-medium py-3.5 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm flex items-center justify-center gap-2">
+            <span>Criar Corretora e Iniciar</span>
+            <iconify-icon icon="solar:arrow-right-linear" class="text-base"></iconify-icon>
+          </button>
+          <p class="text-center text-[11px] text-[#6B7280] mt-3">
+            Ao criar sua corretora, você concorda com os termos de serviço e privacidade da plataforma.
+          </p>
+        </div>
+      </form>
+    </div>
+
+    <!-- Sidebar Highlights (4 cols) -->
+    <div class="lg:col-span-4 space-y-4">
+      <!-- Plan Card Summary -->
+      <div class="bg-white rounded-[14px] card-shadow card-border p-6 space-y-4 border-l-4 border-l-[#166534]">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-[#166534]">Plano Escolhido</span>
+          <span class="px-2 py-0.5 rounded-[4px] bg-[#166534]/10 text-[#166534] text-xs font-semibold">Free</span>
+        </div>
+        <div>
+          <div class="text-2xl font-bold text-[#0E0E0E]">R$ 0<span class="text-xs font-normal text-[#6B7280]"> / mês</span></div>
+          <p class="text-xs text-[#6B7280] mt-1">100% gratuito no MVP, sem pegadinhas e sem cartão de crédito.</p>
+        </div>
+        <div class="border-t border-black/5 pt-4 space-y-2.5 text-xs text-[#0E0E0E]">
+          <div class="flex items-center gap-2">
+            <iconify-icon icon="solar:check-circle-bold" class="text-[#166534] text-base flex-shrink-0"></iconify-icon>
+            <span>Ambiente multi-tenant 100% isolado</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <iconify-icon icon="solar:check-circle-bold" class="text-[#166534] text-base flex-shrink-0"></iconify-icon>
+            <span>Até 3 usuários de equipe</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <iconify-icon icon="solar:check-circle-bold" class="text-[#166534] text-base flex-shrink-0"></iconify-icon>
+            <span>Gestão ilimitada de apólices e clientes</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <iconify-icon icon="solar:check-circle-bold" class="text-[#166534] text-base flex-shrink-0"></iconify-icon>
+            <span>Alertas de renovação automáticos</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <iconify-icon icon="solar:check-circle-bold" class="text-[#166534] text-base flex-shrink-0"></iconify-icon>
+            <span>Resumos inteligentes de IA</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <iconify-icon icon="solar:check-circle-bold" class="text-[#166534] text-base flex-shrink-0"></iconify-icon>
+            <span>Exportação em CSV e relatórios PDF</span>
           </div>
         </div>
       </div>
 
-      <!-- Seção 2: Usuário Administrador / Titular -->
-      <div class="pt-4">
-        <h2 class="text-xs font-semibold text-[#0E0E0E] uppercase tracking-wider mb-4 pb-2 border-b border-black/5 flex items-center gap-2">
-          <iconify-icon icon="solar:user-bold" class="text-[#166534] text-base"></iconify-icon>
-          <span>2. Titular da Conta (Proprietário)</span>
-        </h2>
-
-        <div class="space-y-4">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Nome *</label>
-              {{ form.user_first_name }}
-              {% if form.user_first_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_first_name.errors.0 }}</p>{% endif %}
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Sobrenome *</label>
-              {{ form.user_last_name }}
-              {% if form.user_last_name.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_last_name.errors.0 }}</p>{% endif %}
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">E-mail Profissional *</label>
-            {{ form.user_email }}
-            {% if form.user_email.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_email.errors.0 }}</p>{% endif %}
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#0E0E0E] uppercase tracking-wider mb-1">Senha de Acesso *</label>
-            {{ form.user_password }}
-            {% if form.user_password.errors %}<p class="text-xs text-[#D64545] mt-1">{{ form.user_password.errors.0 }}</p>{% endif %}
-          </div>
+      <!-- Security / Guarantee Card -->
+      <div class="bg-[#F9FAFB] rounded-[14px] card-border p-5 space-y-3">
+        <div class="flex items-center gap-2 text-xs font-semibold text-[#0E0E0E]">
+          <iconify-icon icon="solar:shield-check-bold" class="text-[#166534] text-lg"></iconify-icon>
+          <span>Segurança Corporativa</span>
         </div>
+        <p class="text-xs text-[#6B7280] leading-relaxed">
+          Seus dados e de seus segurados são protegidos com isolamento lógico multi-tenant rigoroso, criptografia e trilhas de auditoria.
+        </p>
       </div>
 
-      <div class="pt-4">
-        <button type="submit" class="w-full bg-[#166534] text-white text-sm font-medium py-3 rounded-[10px] hover:bg-[#14532b] transition-colors shadow-sm flex items-center justify-center gap-2">
-          <span>Criar Corretora e Iniciar</span>
-          <iconify-icon icon="solar:arrow-right-linear" class="text-base"></iconify-icon>
-        </button>
+      <div class="text-center pt-2">
+        <p class="text-xs text-[#6B7280]">
+          Já possui uma corretora cadastrada?
+          <a href="{% url 'accounts:login' %}" class="text-[#166534] font-medium hover:underline block sm:inline mt-1 sm:mt-0">
+            Fazer login
+          </a>
+        </p>
       </div>
-    </form>
+    </div>
   </div>
 </div>
 {% endblock %}

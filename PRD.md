@@ -2510,13 +2510,13 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 16 — Landing, onboarding e planos
 
-- [ ] Criar landing page.
-- [ ] Criar seção de proposta de valor.
-- [ ] Criar cards de planos fictícios.
-- [ ] Habilitar apenas Free.
-- [ ] Mostrar Em breve nos demais.
-- [ ] Criar onboarding de tenant.
-- [ ] Validar CNPJ/Razão Social.
+- [X] Criar landing page.
+- [X] Criar seção de proposta de valor.
+- [X] Criar cards de planos fictícios.
+- [X] Habilitar apenas Free.
+- [X] Mostrar Em breve nos demais.
+- [X] Criar onboarding de tenant.
+- [X] Validar CNPJ/Razão Social.
 
 ### Sprint 17 — Admin e polishing
 

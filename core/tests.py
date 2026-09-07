@@ -372,3 +372,56 @@ class WaitsAndComposeTestCase(TestCase):
         self.assertIn('worker', worker_cmd)
         self.assertIn('celery', beat_cmd)
         self.assertIn('beat', beat_cmd)
+
+
+class LandingPageTestCase(TestCase):
+    '''
+    Tests for Landing Page and Plan Cards (PRD RF-27, Sprint 16).
+    '''
+
+    def test_landing_page_renders_successfully(self):
+        resp = self.client.get(reverse('landing'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Gestão Moderna e Inteligente para Corretoras de Seguros')
+        self.assertContains(resp, 'Proposta de Valor')
+        self.assertContains(resp, 'Planos & Preços')
+        self.assertContains(resp, 'Criar Corretora no Plano Free')
+        self.assertContains(resp, reverse('tenants:onboarding'))
+        self.assertContains(resp, reverse('accounts:login'))
+
+    def test_plans_display_only_free_active_and_others_coming_soon(self):
+        resp = self.client.get(reverse('landing'))
+        self.assertEqual(resp.status_code, 200)
+
+        # Free plan must be enabled
+        self.assertContains(resp, 'Plano Gratuito')
+        self.assertContains(resp, 'R$ 0')
+        self.assertContains(resp, 'Disponível Agora')
+
+        # Pro and Enterprise must show "Em breve" and disabled CTA
+        self.assertContains(resp, 'Plano Profissional')
+        self.assertContains(resp, 'Plano Empresarial')
+        self.assertContains(resp, 'Em breve')
+
+        plans = resp.context['plans']
+        self.assertEqual(len(plans), 3)
+
+        free_plan = next(p for p in plans if p['id'] == 'free')
+        self.assertTrue(free_plan['is_enabled'])
+
+        pro_plan = next(p for p in plans if p['id'] == 'pro')
+        self.assertFalse(pro_plan['is_enabled'])
+        self.assertEqual(pro_plan['status_badge'], 'Em breve')
+
+        ent_plan = next(p for p in plans if p['id'] == 'enterprise')
+        self.assertFalse(ent_plan['is_enabled'])
+        self.assertEqual(ent_plan['status_badge'], 'Em breve')
+
+    def test_authenticated_user_sees_dashboard_link(self):
+        user = get_user_model().objects.create_user(email='testlanding@corretora.com.br', password='Password123!')
+        self.client.force_login(user)
+        resp = self.client.get(reverse('landing'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Ir para o Dashboard')
+        self.assertContains(resp, reverse('tenants:dashboard'))
+

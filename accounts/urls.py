@@ -2,6 +2,7 @@
 URL configuration for accounts app.
 '''
 
+from django.shortcuts import redirect
 from django.urls import path
 from accounts import views
 
@@ -9,6 +10,7 @@ app_name = 'accounts'
 
 urlpatterns = [
     path('login/', views.LoginView.as_view(), name='login'),
+    path('register/', lambda request: redirect('tenants:onboarding'), name='register'),
     path('logout/', views.LogoutView.as_view(), name='logout'),
     path('profile/', views.UserProfileView.as_view(), name='profile'),
 

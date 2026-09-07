@@ -23,8 +23,18 @@ class OnboardingView(FormView):
     form_class = TenantOnboardingForm
     success_url = reverse_lazy('tenants:dashboard')
 
+    def get_initial(self):
+        initial = super().get_initial()
+        if self.request.user.is_authenticated:
+            initial['user_email'] = self.request.user.email
+            initial['user_first_name'] = self.request.user.first_name
+            initial['user_last_name'] = self.request.user.last_name
+        return initial
+
     def form_valid(self, form):
-        tenant, user, membership = form.save()
+        tenant, user, membership = form.save(
+            user=self.request.user if self.request.user.is_authenticated else None
+        )
 
         # Log in newly created or affiliated user
         login(self.request, user)

@@ -7,6 +7,7 @@ from django import forms
 from django.db import transaction
 from accounts.models import CustomUser
 from tenants.models import Tenant, TenantMembership, TenantMembershipRole, TenantPlan
+from tenants.validators import format_cnpj, is_valid_cnpj, validate_legal_name
 
 INPUT_CSS = (
     'w-full px-3.5 py-2.5 bg-white border border-black/10 rounded-[10px] '
@@ -72,40 +73,68 @@ class TenantOnboardingForm(forms.Form):
         widget=forms.TextInput(attrs={'class': INPUT_CSS, 'placeholder': '(11) 3333-0000'})
     )
 
+    def clean_tenant_name(self):
+        name = self.cleaned_data.get('tenant_name', '').strip()
+        if len(name) < 2:
+            raise forms.ValidationError('O Nome Fantasia da corretora deve conter no mínimo 2 caracteres.')
+        return name
+
+    def clean_tenant_legal_name(self):
+        legal_name = self.cleaned_data.get('tenant_legal_name', '').strip()
+        validate_legal_name(legal_name)
+        return legal_name
+
     def clean_tenant_tax_id(self):
-        tax_id = self.cleaned_data['tenant_tax_id']
+        tax_id = self.cleaned_data.get('tenant_tax_id', '').strip()
         digits = ''.join(c for c in tax_id if c.isdigit())
         if len(digits) != 14:
-            raise forms.ValidationError('CNPJ inválido. Um CNPJ válido deve conter exatamente 14 dígitos.')
-        if Tenant.objects.filter(tax_id=tax_id).exists() or Tenant.objects.filter(tax_id=digits).exists():
+            raise forms.ValidationError('CNPJ inválido. Um CNPJ válido deve conter exatamente 14 dígitos numéricos.')
+        if not is_valid_cnpj(digits):
+            raise forms.ValidationError('CNPJ inválido. Os dígitos verificadores informados são inconsistentes.')
+
+        formatted = format_cnpj(digits)
+        if Tenant.objects.filter(tax_id__in=[tax_id, digits, formatted]).exists():
             raise forms.ValidationError('Já existe uma corretora cadastrada com este CNPJ.')
-        return tax_id
+        return formatted
 
     def clean_user_email(self):
-        email = self.cleaned_data['user_email'].lower().strip()
-        if CustomUser.objects.filter(email=email).exists():
-            # If user already exists, they will be affiliated as owner to the new tenant
-            pass
+        email = self.cleaned_data.get('user_email', '').lower().strip()
         return email
 
+    def clean(self):
+        cleaned_data = super().clean()
+        email = cleaned_data.get('user_email')
+        password = cleaned_data.get('user_password')
+        if email and password:
+            existing_user = CustomUser.objects.filter(email=email).first()
+            if existing_user and not existing_user.check_password(password):
+                self.add_error(
+                    'user_password',
+                    'Este e-mail já possui uma conta no SCSI. Informe a senha cadastrada para vincular sua nova corretora.'
+                )
+        return cleaned_data
+
     @transaction.atomic
-    def save(self):
+    def save(self, user=None):
         email = self.cleaned_data['user_email']
         password = self.cleaned_data['user_password']
         first_name = self.cleaned_data['user_first_name']
         last_name = self.cleaned_data['user_last_name']
 
-        # Get or create user
-        user = CustomUser.objects.filter(email=email).first()
-        if not user:
-            user = CustomUser.objects.create_user(
-                email=email,
-                password=password,
-                first_name=first_name,
-                last_name=last_name
-            )
+        # Determine user
+        if user and user.is_authenticated:
+            target_user = user
+        else:
+            target_user = CustomUser.objects.filter(email=email).first()
+            if not target_user:
+                target_user = CustomUser.objects.create_user(
+                    email=email,
+                    password=password,
+                    first_name=first_name,
+                    last_name=last_name
+                )
 
-        # Create Tenant
+        # Create Tenant with Free plan automatically applied (RF-02)
         tenant = Tenant.objects.create(
             name=self.cleaned_data['tenant_name'],
             legal_name=self.cleaned_data['tenant_legal_name'],
@@ -115,15 +144,15 @@ class TenantOnboardingForm(forms.Form):
             is_active=True
         )
 
-        # Create Owner Membership
+        # Create Owner Membership (RF-02)
         membership = TenantMembership.objects.create(
             tenant=tenant,
-            user=user,
+            user=target_user,
             role=TenantMembershipRole.OWNER,
             is_active=True
         )
 
-        return tenant, user, membership
+        return tenant, target_user, membership
 
 
 class TenantUserInviteForm(forms.Form):

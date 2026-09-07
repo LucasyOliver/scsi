@@ -5,7 +5,7 @@ URL configuration for SCSI (Sistema de Gestão para Corretora de Seguros Intelig
 from django.contrib import admin
 from django.shortcuts import redirect
 from django.urls import include, path
-from core.views import health_check
+from core.views import health_check, LandingPageView
 
 urlpatterns = [
     # Database-free healthcheck endpoint (PRD Section 30)
@@ -33,6 +33,6 @@ urlpatterns = [
     path('notifications/', include('notifications.urls')),
     path('ai/', include('ai.urls')),
 
-    # Root redirect
-    path('', lambda request: redirect('tenants:dashboard'), name='root'),
+    # Root landing page (RF-27, Sprint 16)
+    path('', LandingPageView.as_view(), name='landing'),
 ]
