@@ -24,19 +24,24 @@ from ai.models import (
     AIConversation,
     AIMessage as DB_AIMessage,
     AISummary,
+    ConversationStatus,
+    MessageRole,
     SummaryStatus,
     SummaryType,
 )
 from ai.policies import (
+    MAX_CONTEXT_MESSAGES,
+    MAX_USER_PROMPT_LENGTH,
     check_tool_permission,
     clamp_limit,
     record_tool_audit,
     sanitize_untrusted_text,
+    validate_user_prompt,
 )
 from ai.prompts.registry import build_summary_prompt, get_summary_prompt_template
 from ai.services.orchestrator import AIService
 from ai.services.summary_service import AISummaryService
-from ai.streaming import sanitize_markdown_output, stream_sse_event
+from ai.streaming import render_safe_markdown, sanitize_markdown_output, stream_sse_event
 from ai.tasks import generate_ai_summary
 from notifications.models import Notification, NotificationType
 from ai.tools.claim_tools import search_claims_fn
@@ -992,4 +997,361 @@ class AISummaryTestCase(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn('Resumo Inteligente (IA)', resp.content.decode('utf-8'))
         self.assertIn('Resumir com IA', resp.content.decode('utf-8'))
+
+
+@override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}})
+class AIChatStreamingTestCase(TestCase):
+    '''
+    Comprehensive test suite for Sprint 14 — IA: chat e streaming.
+    Tests AIConversation, AIMessage, multi-session isolation, context limits,
+    SSE streaming, safe markdown rendering, and error states.
+    Follows PRD Sections 19.24, 19.25, 21.2, 21.3, 23.3, and RF-25.
+    '''
+
+    def setUp(self):
+        # Tenant A and User A
+        self.tenant_a = Tenant.objects.create(
+            name='Corretora Alfa',
+            legal_name='Alfa Seguros Ltda',
+            tax_id='11111111000111',
+            slug='alfa-seguros',
+        )
+        self.user_a = CustomUser.objects.create_user(
+            email='corretor@alfa.com',
+            password='Password123!',
+            first_name='Corretor',
+            last_name='Alfa',
+        )
+        self.membership_a = TenantMembership.objects.create(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            role=TenantMembershipRole.MANAGER,
+            is_active=True,
+        )
+
+        # Tenant B and User B (for multi-tenant isolation)
+        self.tenant_b = Tenant.objects.create(
+            name='Corretora Beta',
+            legal_name='Beta Seguros Ltda',
+            tax_id='22222222000122',
+            slug='beta-seguros',
+        )
+        self.user_b = CustomUser.objects.create_user(
+            email='corretor@beta.com',
+            password='Password123!',
+            first_name='Corretor',
+            last_name='Beta',
+        )
+        self.membership_b = TenantMembership.objects.create(
+            tenant=self.tenant_b,
+            user=self.user_b,
+            role=TenantMembershipRole.MANAGER,
+            is_active=True,
+        )
+
+        # Pre-create a conversation in Tenant A
+        self.conv_a = AIConversation.objects.create(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            title='Renovação Frota',
+            status=ConversationStatus.ACTIVE,
+        )
+
+    def test_aiconversation_and_aimessage_models(self):
+        '''
+        Verifies AIConversation and AIMessage model creation, status, and helper properties.
+        '''
+        conv = self.conv_a
+        self.assertTrue(conv.is_active)
+        self.assertFalse(conv.is_archived)
+        self.assertEqual(conv.messages_count, 0)
+        self.assertIsNone(conv.get_last_message())
+
+        # Add messages
+        msg_user = DB_AIMessage.objects.create(
+            conversation=conv,
+            role=MessageRole.USER,
+            content='Olá assistente!',
+        )
+        msg_bot = DB_AIMessage.objects.create(
+            conversation=conv,
+            role=MessageRole.ASSISTANT,
+            content='Olá! Como posso ajudar?',
+            tool_name='search_policies',
+        )
+
+        self.assertEqual(conv.messages_count, 2)
+        self.assertEqual(conv.get_last_message().pk, msg_bot.pk)
+        self.assertTrue(msg_user.is_user)
+        self.assertFalse(msg_user.is_assistant)
+        self.assertTrue(msg_bot.is_assistant)
+        self.assertFalse(msg_bot.is_user)
+
+        # Archive conversation
+        conv.archive()
+        self.assertTrue(conv.is_archived)
+        self.assertFalse(conv.is_active)
+
+    def test_multi_session_persistence_and_tenant_isolation(self):
+        '''
+        Verifies that multiple chat sessions are persisted per user and tenant,
+        with strict cross-tenant and cross-user isolation (PRD 19.24).
+        '''
+        # Create second conversation for User A in Tenant A
+        conv_a2 = AIService.create_conversation(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            title='Sinistro Automóvel',
+        )
+
+        # Create conversation for User B in Tenant B
+        conv_b = AIService.create_conversation(
+            tenant=self.tenant_b,
+            user=self.user_b,
+            title='Cotação Vida',
+        )
+
+        # User A's active conversations
+        convs_a = AIConversation.objects.filter(
+            tenant=self.tenant_a,
+            user=self.user_a,
+            status=ConversationStatus.ACTIVE,
+        )
+        self.assertEqual(convs_a.count(), 2)
+        self.assertIn(self.conv_a, convs_a)
+        self.assertIn(conv_a2, convs_a)
+        self.assertNotIn(conv_b, convs_a)
+
+        # Archive conv_a2
+        AIService.archive_conversation(self.tenant_a, self.user_a, conv_a2.id)
+        conv_a2.refresh_from_db()
+        self.assertTrue(conv_a2.is_archived)
+
+        # Attempting to archive User B's conversation as User A returns False
+        success = AIService.archive_conversation(self.tenant_a, self.user_a, conv_b.id)
+        self.assertFalse(success)
+
+    def test_context_limits_and_prompt_validation(self):
+        '''
+        Verifies prompt validation rules and context history message sliding window (PRD 21.3).
+        '''
+        # Prompt validation
+        valid, err = validate_user_prompt('')
+        self.assertFalse(valid)
+        self.assertIn('vazia', err)
+
+        valid, err = validate_user_prompt('   ')
+        self.assertFalse(valid)
+
+        huge_prompt = 'A' * 4001
+        valid, err = validate_user_prompt(huge_prompt)
+        self.assertFalse(valid)
+        self.assertIn('4000', err)
+
+        valid, err = validate_user_prompt('Qual é o valor do seguro?')
+        self.assertTrue(valid)
+
+        # Context history sliding window
+        # Create 15 messages in conversation
+        for i in range(15):
+            role = MessageRole.USER if i % 2 == 0 else MessageRole.ASSISTANT
+            DB_AIMessage.objects.create(
+                conversation=self.conv_a,
+                role=role,
+                content=f'Mensagem {i}',
+            )
+
+        context_msgs = AIService.load_context_messages(self.conv_a, max_messages=10)
+        self.assertEqual(len(context_msgs), 10)
+        # Should be the most recent 10 messages, in chronological order (from msg 5 to msg 14)
+        self.assertEqual(context_msgs[0].content, 'Mensagem 5')
+        self.assertEqual(context_msgs[-1].content, 'Mensagem 14')
+
+    def test_safe_markdown_rendering_and_xss_protection(self):
+        '''
+        Verifies safe markdown rendering, stripping dangerous scripts, iframe tags,
+        and javascript: URIs (PRD 11.1, 23.3).
+        '''
+        markdown_input = '''
+# Título Seguro
+
+Este é um texto com **negrito**, *itálico* e uma lista:
+
+- Item 1
+- Item 2
+
+<script>alert("xss")</script>
+<iframe src="https://malicious.com"></iframe>
+[Link Seguro](https://scsi.digital/apólice)
+[Link Malicioso](javascript:stealTokens())
+        '''
+
+        safe_html = render_safe_markdown(markdown_input)
+
+        # Markdown elements preserved
+        self.assertIn('<h1>Título Seguro</h1>', safe_html)
+        self.assertIn('<strong>negrito</strong>', safe_html)
+        self.assertIn('<li>Item 1</li>', safe_html)
+        self.assertIn('https://scsi.digital/apólice', safe_html)
+
+        # Dangerous payloads blocked
+        self.assertNotIn('<script>', safe_html)
+        self.assertNotIn('alert("xss")', safe_html)
+        self.assertNotIn('<iframe', safe_html)
+        self.assertNotIn('javascript:', safe_html)
+        self.assertIn('#blocked-protocol', safe_html)
+
+    def test_chat_view_rendering_and_session_listing(self):
+        '''
+        Verifies ChatView HTTP GET renders the ConcreteOS interface with sessions list.
+        '''
+        self.client.force_login(self.user_a)
+
+        # GET default chat (opens latest active session)
+        resp = self.client.get(reverse('ai:chat'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertTemplateUsed(resp, 'ai/chat.html')
+        self.assertContains(resp, 'SCSI Copilot')
+        self.assertContains(resp, 'Renovação Frota')
+        self.assertContains(resp, 'Corretora Alfa')
+
+        # GET specific conversation
+        resp_detail = self.client.get(reverse('ai:chat_detail', kwargs={'pk': self.conv_a.pk}))
+        self.assertEqual(resp_detail.status_code, 200)
+        self.assertEqual(resp_detail.context['active_conversation'].pk, self.conv_a.pk)
+
+        # Cross-tenant access is rejected (User A accessing Tenant B's conversation)
+        conv_b = AIConversation.objects.create(
+            tenant=self.tenant_b,
+            user=self.user_b,
+            title='Conversa Beta',
+        )
+        resp_cross = self.client.get(reverse('ai:chat_detail', kwargs={'pk': conv_b.pk}))
+        self.assertEqual(resp_cross.status_code, 404)
+
+    def test_create_rename_delete_conversation_endpoints(self):
+        '''
+        Verifies creation, renaming, and archiving of conversations via HTTP POST.
+        '''
+        self.client.force_login(self.user_a)
+
+        # 1. Create new conversation
+        resp_create = self.client.post(reverse('ai:chat_create'), data={'title': 'Nova Proposta Auto'})
+        self.assertEqual(resp_create.status_code, 302)
+        new_conv = AIConversation.objects.filter(tenant=self.tenant_a, user=self.user_a, title='Nova Proposta Auto').first()
+        self.assertIsNotNone(new_conv)
+
+        # 2. Rename conversation
+        resp_rename = self.client.post(
+            reverse('ai:chat_rename', kwargs={'pk': new_conv.pk}),
+            data={'title': 'Proposta Auto Mariana'},
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(resp_rename.status_code, 200)
+        new_conv.refresh_from_db()
+        self.assertEqual(new_conv.title, 'Proposta Auto Mariana')
+
+        # 3. Delete/Archive conversation
+        resp_del = self.client.post(
+            reverse('ai:chat_delete', kwargs={'pk': new_conv.pk}),
+            HTTP_X_REQUESTED_WITH='XMLHttpRequest',
+        )
+        self.assertEqual(resp_del.status_code, 200)
+        new_conv.refresh_from_db()
+        self.assertTrue(new_conv.is_archived)
+
+    def test_streaming_view_sse_events_and_persistence(self):
+        '''
+        Verifies StreamMessageView streams SSE events and persists user & assistant messages.
+        '''
+        self.client.force_login(self.user_a)
+
+        # Mock agent graph app
+        with patch('ai.services.orchestrator.create_agent_graph') as mock_create_graph:
+            mock_app = MagicMock()
+            mock_create_graph.return_value = mock_app
+
+            # Simulate graph stream steps
+            mock_app.stream.return_value = [
+                {'agent': {'messages': [MagicMock(content='Olá! Como posso ajudar você hoje?', tool_calls=[])]}},
+            ]
+
+            url = reverse('ai:chat_stream', kwargs={'pk': self.conv_a.pk})
+            resp = self.client.post(url, data={'message': 'Olá assistente virtual'})
+
+            self.assertEqual(resp.status_code, 200)
+            self.assertEqual(resp['Content-Type'], 'text/event-stream')
+            self.assertEqual(resp['Cache-Control'], 'no-cache')
+
+            # Collect streaming content
+            content_bytes = b''.join(resp.streaming_content)
+            stream_output = content_bytes.decode('utf-8')
+
+            # Verify SSE event types in stream
+            self.assertIn('event: session', stream_output)
+            self.assertIn('event: token', stream_output)
+            self.assertIn('event: done', stream_output)
+            self.assertIn('Olá!', stream_output)
+
+            # Verify DB persistence
+            user_msg = DB_AIMessage.objects.filter(
+                conversation=self.conv_a,
+                role=MessageRole.USER,
+            ).first()
+            self.assertIsNotNone(user_msg)
+            self.assertEqual(user_msg.content, 'Olá assistente virtual')
+
+            bot_msg = DB_AIMessage.objects.filter(
+                conversation=self.conv_a,
+                role=MessageRole.ASSISTANT,
+            ).first()
+            self.assertIsNotNone(bot_msg)
+            self.assertIn('Olá! Como posso ajudar', bot_msg.content)
+
+    def test_streaming_view_error_handling(self):
+        '''
+        Verifies error handling in streaming view for invalid prompts and LLM failures.
+        '''
+        self.client.force_login(self.user_a)
+
+        # Empty prompt
+        url = reverse('ai:chat_stream', kwargs={'pk': self.conv_a.pk})
+        resp_empty = self.client.post(url, data={'message': '   '}, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.assertEqual(resp_empty.status_code, 400)
+
+        # LLM Rate Limit Exception handled gracefully
+        with patch('ai.services.orchestrator.create_agent_graph') as mock_create_graph:
+            mock_app = MagicMock()
+            mock_create_graph.return_value = mock_app
+            mock_app.stream.side_effect = RuntimeError('OpenAI API Rate Limit 429')
+
+            resp = self.client.post(url, data={'message': 'Consultar apólices'})
+            self.assertEqual(resp.status_code, 200)
+
+            content_bytes = b''.join(resp.streaming_content)
+            stream_output = content_bytes.decode('utf-8')
+            self.assertIn('event: error', stream_output)
+            self.assertIn('limite temporário', stream_output)
+
+    def test_send_message_sync_fallback(self):
+        '''
+        Verifies synchronous fallback SendMessageView returns structured JSON response.
+        '''
+        self.client.force_login(self.user_a)
+
+        with patch('ai.services.orchestrator.AIService.run_agent') as mock_run:
+            mock_run.return_value = {
+                'status': 'success',
+                'content': 'Total de apólices ativas: 42.',
+                'trace_id': 'test-trace-123',
+            }
+
+            url = reverse('ai:chat_message', kwargs={'pk': self.conv_a.pk})
+            resp = self.client.post(url, data={'message': 'Quantas apólices ativas temos?'})
+
+            self.assertEqual(resp.status_code, 200)
+            data = resp.json()
+            self.assertEqual(data['status'], 'ok')
+            self.assertIn('Total de apólices', data['content'])
+            self.assertIn('conversation_id', data)
 

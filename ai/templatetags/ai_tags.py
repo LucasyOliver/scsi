@@ -42,3 +42,15 @@ def render_ai_summary(context, entity):
         'request': request,
         'csrf_token': context.get('csrf_token'),
     }
+
+
+@register.filter(name='safe_markdown')
+def safe_markdown_filter(value: str) -> str:
+    '''
+    Template filter to render Markdown as secure sanitized HTML.
+    Prevents XSS while allowing rich formatting (tables, lists, bold, links).
+    Fulfills PRD Section 11.1, 23.3, and RF-25.
+    '''
+    from django.utils.safestring import mark_safe
+    from ai.streaming import render_safe_markdown
+    return mark_safe(render_safe_markdown(value))

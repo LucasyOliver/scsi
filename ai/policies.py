@@ -17,6 +17,23 @@ logger = logging.getLogger(__name__)
 MAX_TOOL_LIMIT = 20
 DEFAULT_TOOL_LIMIT = 5
 
+# Context limits for chat and agent state (PRD Section 21.3 and Sprint 14)
+MAX_USER_PROMPT_LENGTH = 4000
+MAX_CONTEXT_MESSAGES = 12
+
+
+def validate_user_prompt(prompt: Optional[str]) -> Tuple[bool, str]:
+    '''
+    Validates user prompt for chat interactions.
+    Ensures input is non-empty and does not exceed maximum context length (PRD 21.3).
+    '''
+    if not prompt or not prompt.strip():
+        return False, 'A mensagem não pode estar vazia.'
+    cleaned = prompt.strip()
+    if len(cleaned) > MAX_USER_PROMPT_LENGTH:
+        return False, f'A mensagem excede o limite máximo permitido de {MAX_USER_PROMPT_LENGTH} caracteres.'
+    return True, ''
+
 # Set of all valid and authorized read-only tools
 AUTHORIZED_READ_TOOLS = {
     'search_client',

@@ -1,0 +1,532 @@
+{% extends 'base.html' %}
+{% load ai_tags %}
+
+{% block title %}{{ active_conversation.title|default:"Chat com IA" }} — SCSI Copilot{% endblock %}
+
+{% block extra_head %}
+<!-- Markdown and DOMPurify for secure client-side streaming rendering (PRD 11.1, 23.3) -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+<style>
+  .prose p { margin-bottom: 0.5rem; }
+  .prose p:last-child { margin-bottom: 0; }
+  .prose ul, .prose ol { margin-left: 1.25rem; margin-bottom: 0.5rem; }
+  .prose table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; margin-bottom: 0.5rem; font-size: 0.8rem; }
+  .prose th, .prose td { border: 1px solid rgba(0,0,0,0.08); padding: 0.4rem 0.6rem; text-align: left; }
+  .prose th { background-color: #F7F7F5; font-weight: 600; }
+  .prose code { background-color: #F3F4F6; padding: 0.15rem 0.3rem; border-radius: 4px; font-size: 0.85em; font-family: monospace; }
+  .prose pre { background-color: #1E293B; color: #F8FAFC; padding: 0.75rem; border-radius: 8px; overflow-x: auto; margin-top: 0.5rem; margin-bottom: 0.5rem; }
+  .prose pre code { background-color: transparent; color: inherit; padding: 0; }
+  .streaming-cursor {
+    display: inline-block;
+    width: 6px;
+    height: 14px;
+    background-color: #166534;
+    vertical-align: middle;
+    margin-left: 2px;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+  <!-- Chat Container Window (ConcreteOS Chrome) -->
+  <div class="bg-white rounded-[18px] card-shadow card-border overflow-hidden flex flex-col md:flex-row h-[calc(100vh-140px)] min-h-[600px]">
+
+    <!-- ================================================================ -->
+    <!-- SIDEBAR: Multi-Session Management (PRD RF-25, 19.24) -->
+    <!-- ================================================================ -->
+    <aside class="w-full md:w-80 bg-[#F9FAFB] border-b md:border-b-0 md:border-r border-black/5 flex flex-col shrink-0">
+      
+      <!-- Sidebar Header & New Chat CTA -->
+      <div class="p-4 border-b border-black/5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-[7px] bg-[#166534] text-white flex items-center justify-center font-bold text-xs shadow-sm">
+            <iconify-icon icon="solar:chat-round-check-linear" class="text-base"></iconify-icon>
+          </div>
+          <div>
+            <h2 class="text-sm font-semibold text-[#0E0E0E]">SCSI Copilot</h2>
+            <p class="text-[10px] text-[#6B7280]">Conversas com IA</p>
+          </div>
+        </div>
+
+        <form method="post" action="{% url 'ai:chat_create' %}">
+          {% csrf_token %}
+          <button type="submit" class="bg-[#0E0E0E] hover:bg-black/80 text-white text-xs font-medium px-3 py-1.5 rounded-[8px] flex items-center gap-1.5 transition-colors shadow-sm" title="Criar nova conversa">
+            <iconify-icon icon="solar:add-circle-linear" class="text-sm"></iconify-icon>
+            <span>Novo</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Conversations List -->
+      <div class="flex-1 overflow-y-auto p-3 space-y-1">
+        {% if conversations %}
+          {% for conv in conversations %}
+          <div class="group relative flex items-center justify-between rounded-[10px] px-3 py-2.5 transition-colors text-xs {% if conv.id == active_conversation.id %}bg-[#E9EEF3] text-[#0E0E0E] font-medium card-shadow border border-black/5{% else %}text-[#6B7280] hover:text-[#0E0E0E] hover:bg-black/5{% endif %}">
+            <a href="{% url 'ai:chat_detail' conv.id %}" class="flex-1 min-w-0 pr-6 flex items-start gap-2">
+              <iconify-icon icon="solar:chat-line-linear" class="text-sm mt-0.5 shrink-0 {% if conv.id == active_conversation.id %}text-[#166534]{% else %}text-[#9CA3AF]{% endif %}"></iconify-icon>
+              <div class="min-w-0">
+                <p class="truncate leading-tight">{{ conv.title }}</p>
+                <span class="text-[10px] text-[#9CA3AF] block mt-0.5">{{ conv.updated_at|date:"d/m H:i" }}</span>
+              </div>
+            </a>
+
+            <!-- Action buttons (Archive/Delete) -->
+            <div class="hidden group-hover:flex items-center gap-1 shrink-0 absolute right-2 bg-inherit pl-1">
+              <form method="post" action="{% url 'ai:chat_delete' conv.id %}" onsubmit="return confirm('Deseja arquivar esta conversa?');">
+                {% csrf_token %}
+                <button type="submit" class="p-1 text-[#9CA3AF] hover:text-[#D64545] rounded transition-colors" title="Arquivar conversa">
+                  <iconify-icon icon="solar:trash-bin-trash-linear" class="text-xs"></iconify-icon>
+                </button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-center py-8 px-4 text-[#9CA3AF] text-xs">
+            <iconify-icon icon="solar:chat-square-call-linear" class="text-2xl mb-1"></iconify-icon>
+            <p>Nenhuma conversa ativa.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Sidebar Footer (Context info) -->
+      <div class="p-3 border-t border-black/5 bg-[#F3F4F6] text-[11px] text-[#6B7280] flex items-center justify-between">
+        <span class="truncate flex items-center gap-1">
+          <iconify-icon icon="solar:shield-check-linear" class="text-emerald-700"></iconify-icon>
+          {{ active_tenant.name }}
+        </span>
+        <span class="text-[10px] font-mono bg-black/5 px-1.5 py-0.5 rounded">{{ model_name }}</span>
+      </div>
+    </aside>
+
+    <!-- ================================================================ -->
+    <!-- MAIN CHAT PANEL -->
+    <!-- ================================================================ -->
+    <main class="flex-1 flex flex-col min-w-0 bg-white">
+      
+      <!-- Chat Header -->
+      <div class="px-6 py-3.5 border-b border-black/5 flex items-center justify-between gap-4 bg-white z-10">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="conversation-title" class="text-sm font-semibold text-[#0E0E0E] truncate">
+                {{ active_conversation.title }}
+              </h1>
+              <button type="button" id="btn-rename-trigger" class="text-[#9CA3AF] hover:text-[#0E0E0E] text-xs" title="Renomear conversa">
+                <iconify-icon icon="solar:pen-linear"></iconify-icon>
+              </button>
+            </div>
+            <p class="text-[11px] text-[#6B7280]">
+              Criado em {{ active_conversation.created_at|date:"d/m/Y H:i" }} • {{ chat_messages.count }} mensagens
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[6px] text-[11px] font-medium bg-emerald-50 text-[#166534] border border-emerald-200/50">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#166534]"></span>
+            <span>Online</span>
+          </span>
+          <span class="text-xs text-[#6B7280] hidden sm:inline-block font-mono bg-black/5 px-2 py-0.5 rounded-[6px]">
+            {{ model_name }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Rename Modal / Prompt Input Form (Hidden by default) -->
+      <div id="rename-bar" class="hidden px-6 py-2 bg-gray-50 border-b border-black/5 items-center gap-2">
+        <form id="form-rename" method="post" action="{% url 'ai:chat_rename' active_conversation.id %}" class="flex-1 flex items-center gap-2">
+          {% csrf_token %}
+          <input type="text" name="title" id="rename-title-input" value="{{ active_conversation.title }}" class="flex-1 text-xs border border-black/10 rounded-[6px] px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-[#166534]">
+          <button type="submit" class="bg-[#166534] text-white text-xs px-3 py-1.5 rounded-[6px] font-medium hover:bg-emerald-800">Salvar</button>
+          <button type="button" id="btn-rename-cancel" class="bg-white border border-black/10 text-xs px-2.5 py-1.5 rounded-[6px] hover:bg-gray-100">Cancelar</button>
+        </form>
+      </div>
+
+      <!-- Messages Scroll Area -->
+      <div id="messages-container" class="flex-1 overflow-y-auto p-6 space-y-4">
+        
+        {% if chat_messages %}
+          {% for msg in chat_messages %}
+            {% if msg.is_user %}
+              <!-- User Message Bubble (ConcreteOS Received styling) -->
+              <div class="flex justify-end">
+                <div class="bg-[#E9EEF3] rounded-[14px] rounded-tr-sm p-4 max-w-2xl card-shadow border border-black/5 text-[#0E0E0E]">
+                  <p class="text-xs md:text-sm whitespace-pre-wrap leading-relaxed">{{ msg.content }}</p>
+                  <div class="flex items-center justify-end gap-1 mt-1.5">
+                    <span class="text-[10px] text-[#6B7280]">{{ msg.created_at|date:"H:i" }}</span>
+                  </div>
+                </div>
+              </div>
+            {% elif msg.is_assistant %}
+              <!-- Assistant Message Bubble (ConcreteOS Sent styling) -->
+              <div class="flex justify-start">
+                <div class="bg-white rounded-[14px] rounded-tl-sm p-4 max-w-3xl card-shadow border border-black/5 text-[#0E0E0E] w-full md:w-auto">
+                  <div class="flex items-center gap-2 mb-2 pb-1.5 border-b border-black/5">
+                    <div class="w-5 h-5 rounded-[5px] bg-[#166534] text-white flex items-center justify-center text-[10px]">
+                      <iconify-icon icon="solar:smart-robot-linear"></iconify-icon>
+                    </div>
+                    <span class="text-xs font-semibold text-[#0E0E0E]">SCSI Copilot</span>
+                    {% if msg.tool_name %}
+                    <span class="text-[10px] text-[#6B7280] font-mono bg-black/5 px-1.5 py-0.5 rounded">via {{ msg.tool_name }}</span>
+                    {% endif %}
+                  </div>
+                  <div class="prose prose-sm text-xs md:text-sm leading-relaxed text-[#0E0E0E]">
+                    {{ msg.content|safe_markdown }}
+                  </div>
+                  <div class="flex items-center justify-end gap-1 mt-2">
+                    <span class="text-[10px] text-[#6B7280]">{{ msg.created_at|date:"H:i" }}</span>
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+          {% endfor %}
+        {% else %}
+          <!-- Empty State with Suggested Prompts -->
+          <div id="empty-state" class="h-full flex flex-col items-center justify-center text-center max-w-lg mx-auto py-12">
+            <div class="w-12 h-12 rounded-[14px] bg-[#166534]/10 text-[#166534] flex items-center justify-center mb-4">
+              <iconify-icon icon="solar:magic-stick-3-linear" class="text-2xl"></iconify-icon>
+            </div>
+            <h3 class="text-base font-medium text-[#0E0E0E] mb-1">Como posso te ajudar hoje?</h3>
+            <p class="text-xs text-[#6B7280] mb-6">
+              Consulte apólices, analise renovações pendentes, encontre dados de clientes e acompanhe sinistros em linguagem natural.
+            </p>
+
+            <!-- Quick Suggestion Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full text-left">
+              <button type="button" class="quick-prompt p-3 rounded-[10px] bg-[#F7F7F5] hover:bg-[#E9EEF3] card-border transition-colors text-xs text-[#0E0E0E] flex flex-col gap-1">
+                <span class="font-medium flex items-center gap-1 text-[#166534]">
+                  <iconify-icon icon="solar:shield-warning-linear"></iconify-icon> Renovações
+                </span>
+                <span class="text-[11px] text-[#6B7280]">Quais apólices vencem nos próximos 30 dias?</span>
+              </button>
+
+              <button type="button" class="quick-prompt p-3 rounded-[10px] bg-[#F7F7F5] hover:bg-[#E9EEF3] card-border transition-colors text-xs text-[#0E0E0E] flex flex-col gap-1">
+                <span class="font-medium flex items-center gap-1 text-[#166534]">
+                  <iconify-icon icon="solar:danger-triangle-linear"></iconify-icon> Sinistros
+                </span>
+                <span class="text-[11px] text-[#6B7280]">Existe algum sinistro aberto aguardando retorno?</span>
+              </button>
+
+              <button type="button" class="quick-prompt p-3 rounded-[10px] bg-[#F7F7F5] hover:bg-[#E9EEF3] card-border transition-colors text-xs text-[#0E0E0E] flex flex-col gap-1">
+                <span class="font-medium flex items-center gap-1 text-[#166534]">
+                  <iconify-icon icon="solar:chart-2-linear"></iconify-icon> Desempenho
+                </span>
+                <span class="text-[11px] text-[#6B7280]">Qual é o resumo das métricas e produção deste mês?</span>
+              </button>
+
+              <button type="button" class="quick-prompt p-3 rounded-[10px] bg-[#F7F7F5] hover:bg-[#E9EEF3] card-border transition-colors text-xs text-[#0E0E0E] flex flex-col gap-1">
+                <span class="font-medium flex items-center gap-1 text-[#166534]">
+                  <iconify-icon icon="solar:users-group-two-rounded-linear"></iconify-icon> Clientes
+                </span>
+                <span class="text-[11px] text-[#6B7280]">Busque o relacionamento completo de clientes recentes.</span>
+              </button>
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Dynamic Live Streaming Anchor -->
+        <div id="streaming-anchor"></div>
+      </div>
+
+      <!-- Tool Execution Status Banner (Dynamic) -->
+      <div id="tool-status-bar" class="hidden px-6 py-2 bg-gray-50 border-t border-black/5 flex items-center gap-2 text-xs text-[#6B7280]">
+        <iconify-icon icon="solar:refresh-circle-linear" class="text-base text-[#166534] animate-spin"></iconify-icon>
+        <span id="tool-status-text">Consultando informações...</span>
+      </div>
+
+      <!-- Error Alert Bar (Dynamic) -->
+      <div id="chat-error-bar" class="hidden px-6 py-2 bg-[#D64545]/5 border-t border-[#D64545]/20 text-xs text-[#D64545] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <iconify-icon icon="solar:danger-triangle-linear" class="text-base"></iconify-icon>
+          <span id="chat-error-text">Ocorreu um erro ao enviar a mensagem.</span>
+        </div>
+        <button type="button" id="btn-close-error" class="text-[#D64545] hover:opacity-75">
+          <iconify-icon icon="solar:close-circle-linear" class="text-sm"></iconify-icon>
+        </button>
+      </div>
+
+      <!-- Chat Input Area -->
+      <div class="p-4 border-t border-black/5 bg-white">
+        <form id="chat-form" class="flex flex-col gap-2" method="post" action="{% url 'ai:chat_stream' active_conversation.id %}">
+          {% csrf_token %}
+          <div class="relative flex items-end gap-2 bg-[#F7F7F5] border border-black/10 rounded-[12px] p-2 focus-within:ring-1 focus-within:ring-[#166534] focus-within:border-[#166534] transition-all">
+            <textarea
+              id="chat-input"
+              name="message"
+              rows="1"
+              maxlength="4000"
+              placeholder="Pergunte ao SCSI Copilot... (Shift + Enter para pular linha)"
+              class="flex-1 bg-transparent text-xs md:text-sm text-[#0E0E0E] placeholder-[#9CA3AF] px-2 py-1.5 focus:outline-none resize-none max-h-36 overflow-y-auto"
+            ></textarea>
+            
+            <!-- Send / Stop Button -->
+            <button
+              type="submit"
+              id="btn-send"
+              class="shrink-0 w-9 h-9 rounded-[8px] bg-[#166534] hover:bg-[#14532d] text-white flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+              title="Enviar mensagem"
+            >
+              <iconify-icon icon="solar:plain-2-linear" class="text-base"></iconify-icon>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between px-1 text-[11px] text-[#9CA3AF]">
+            <span class="flex items-center gap-1">
+              <iconify-icon icon="solar:info-circle-linear"></iconify-icon>
+              Respostas baseadas exclusivamente nos dados autorizados da sua corretora.
+            </span>
+            <span id="char-counter">0 / 4000</span>
+          </div>
+        </form>
+      </div>
+
+    </main>
+
+  </div>
+
+</div>
+
+<!-- Chat Streaming and UI Interactivity Scripts -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const form = document.getElementById('chat-form');
+  const input = document.getElementById('chat-input');
+  const btnSend = document.getElementById('btn-send');
+  const messagesContainer = document.getElementById('messages-container');
+  const streamingAnchor = document.getElementById('streaming-anchor');
+  const toolStatusBar = document.getElementById('tool-status-bar');
+  const toolStatusText = document.getElementById('tool-status-text');
+  const errorBar = document.getElementById('chat-error-bar');
+  const errorText = document.getElementById('chat-error-text');
+  const btnCloseError = document.getElementById('btn-close-error');
+  const charCounter = document.getElementById('char-counter');
+  const emptyState = document.getElementById('empty-state');
+  const convTitleHeader = document.getElementById('conversation-title');
+
+  // Rename modal triggers
+  const btnRenameTrigger = document.getElementById('btn-rename-trigger');
+  const renameBar = document.getElementById('rename-bar');
+  const btnRenameCancel = document.getElementById('btn-rename-cancel');
+
+  if (btnRenameTrigger && renameBar) {
+    btnRenameTrigger.addEventListener('click', () => {
+      renameBar.classList.toggle('hidden');
+      renameBar.classList.toggle('flex');
+      document.getElementById('rename-title-input')?.focus();
+    });
+    btnRenameCancel?.addEventListener('click', () => {
+      renameBar.classList.add('hidden');
+      renameBar.classList.remove('flex');
+    });
+  }
+
+  // Quick Prompt buttons
+  document.querySelectorAll('.quick-prompt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const promptText = btn.querySelector('.text-\\[11px\\]')?.textContent.trim();
+      if (promptText && input) {
+        input.value = promptText;
+        input.dispatchEvent(new Event('input'));
+        input.focus();
+      }
+    });
+  });
+
+  // Auto-grow textarea & character counter
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 144) + 'px';
+    const len = input.value.length;
+    charCounter.textContent = `${len} / 4000`;
+  });
+
+  // Enter to submit, Shift+Enter for new line
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      form.dispatchEvent(new Event('submit', { cancelable: true }));
+    }
+  });
+
+  btnCloseError?.addEventListener('click', () => {
+    errorBar.classList.add('hidden');
+  });
+
+  function scrollToBottom() {
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+  }
+
+  // SSE Stream Consumer
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const message = input.value.trim();
+    if (!message) return;
+
+    if (message.length > 4000) {
+      errorText.textContent = 'Mensagem excede o limite máximo permitido de 4.000 caracteres.';
+      errorBar.classList.remove('hidden');
+      return;
+    }
+
+    // Hide errors and empty state
+    errorBar.classList.add('hidden');
+    if (emptyState) emptyState.style.display = 'none';
+
+    // 1. Append user message bubble to DOM
+    const userBubble = document.createElement('div');
+    userBubble.className = 'flex justify-end';
+    userBubble.innerHTML = `
+      <div class="bg-[#E9EEF3] rounded-[14px] rounded-tr-sm p-4 max-w-2xl card-shadow border border-black/5 text-[#0E0E0E]">
+        <p class="text-xs md:text-sm whitespace-pre-wrap leading-relaxed">${escapeHtml(message)}</p>
+        <div class="flex items-center justify-end gap-1 mt-1.5">
+          <span class="text-[10px] text-[#6B7280]">Agora</span>
+        </div>
+      </div>
+    `;
+    messagesContainer.insertBefore(userBubble, streamingAnchor);
+
+    // 2. Prepare Assistant Bubble for streaming
+    const assistantBubble = document.createElement('div');
+    assistantBubble.className = 'flex justify-start';
+    assistantBubble.innerHTML = `
+      <div class="bg-white rounded-[14px] rounded-tl-sm p-4 max-w-3xl card-shadow border border-black/5 text-[#0E0E0E] w-full md:w-auto">
+        <div class="flex items-center gap-2 mb-2 pb-1.5 border-b border-black/5">
+          <div class="w-5 h-5 rounded-[5px] bg-[#166534] text-white flex items-center justify-center text-[10px]">
+            <iconify-icon icon="solar:smart-robot-linear"></iconify-icon>
+          </div>
+          <span class="text-xs font-semibold text-[#0E0E0E]">SCSI Copilot</span>
+          <span id="active-tool-badge" class="hidden text-[10px] text-[#6B7280] font-mono bg-black/5 px-1.5 py-0.5 rounded"></span>
+        </div>
+        <div class="assistant-content prose prose-sm text-xs md:text-sm leading-relaxed text-[#0E0E0E]">
+          <span class="streaming-cursor"></span>
+        </div>
+        <div class="flex items-center justify-end gap-1 mt-2">
+          <span class="text-[10px] text-[#6B7280]">Agora</span>
+        </div>
+      </div>
+    `;
+    messagesContainer.insertBefore(assistantBubble, streamingAnchor);
+    scrollToBottom();
+
+    // Reset input
+    input.value = '';
+    input.style.height = 'auto';
+    charCounter.textContent = '0 / 4000';
+    btnSend.disabled = true;
+
+    const contentDiv = assistantBubble.querySelector('.assistant-content');
+    const toolBadge = assistantBubble.querySelector('#active-tool-badge');
+    let accumulatedText = '';
+
+    try {
+      const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-CSRFToken': csrfToken,
+        },
+        body: new URLSearchParams({ message }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Erro na conexão com assistente (${response.status})`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split('\n\n');
+        buffer = events.pop(); // keep partial chunk
+
+        for (const evt of events) {
+          if (!evt.trim()) continue;
+          const lines = evt.split('\n');
+          let eventType = 'message';
+          let dataLines = [];
+
+          for (const line of lines) {
+            if (line.startsWith('event:')) {
+              eventType = line.replace('event:', '').trim();
+            } else if (line.startsWith('data:')) {
+              dataLines.push(line.replace('data:', '').trim());
+            }
+          }
+
+          const rawData = dataLines.join('\n');
+          if (!rawData) continue;
+
+          let payload = {};
+          try { payload = JSON.parse(rawData); } catch (e) { payload = { raw: rawData }; }
+
+          // Process SSE Events
+          if (eventType === 'session') {
+            if (payload.title && convTitleHeader) {
+              convTitleHeader.textContent = payload.title;
+            }
+          } else if (eventType === 'tool_start') {
+            toolStatusBar.classList.remove('hidden');
+            toolStatusText.textContent = `Executando consulta segura (${payload.tool || 'dados'})...`;
+            if (toolBadge) {
+              toolBadge.textContent = `consultando ${payload.tool}`;
+              toolBadge.classList.remove('hidden');
+            }
+          } else if (eventType === 'tool_end') {
+            toolStatusBar.classList.add('hidden');
+          } else if (eventType === 'token') {
+            accumulatedText += (payload.token || '');
+            if (window.marked && window.DOMPurify) {
+              const safeHtml = DOMPurify.sanitize(marked.parse(accumulatedText));
+              contentDiv.innerHTML = safeHtml + '<span class="streaming-cursor"></span>';
+            } else {
+              contentDiv.textContent = accumulatedText;
+            }
+            scrollToBottom();
+          } else if (eventType === 'done') {
+            toolStatusBar.classList.add('hidden');
+            const finalHtml = payload.html || (window.marked && window.DOMPurify ? DOMPurify.sanitize(marked.parse(payload.content || accumulatedText)) : escapeHtml(payload.content || accumulatedText));
+            contentDiv.innerHTML = finalHtml;
+            scrollToBottom();
+          } else if (eventType === 'error') {
+            toolStatusBar.classList.add('hidden');
+            errorText.textContent = payload.error || 'Erro durante a geração da resposta.';
+            errorBar.classList.remove('hidden');
+          }
+        }
+      }
+
+    } catch (err) {
+      console.error('Chat stream error:', err);
+      toolStatusBar.classList.add('hidden');
+      errorText.textContent = err.message || 'Falha na comunicação com o servidor.';
+      errorBar.classList.remove('hidden');
+      contentDiv.innerHTML = '<span class="text-[#D64545] text-xs">Erro ao processar mensagem.</span>';
+    } finally {
+      btnSend.disabled = false;
+      input.focus();
+    }
+  });
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+});
+</script>
+{% endblock %}

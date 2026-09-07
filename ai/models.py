@@ -141,6 +141,25 @@ class AIConversation(TenantModel):
     def __str__(self):
         return f'{self.title} ({self.user.email})'
 
+    @property
+    def is_active(self) -> bool:
+        return self.status == ConversationStatus.ACTIVE
+
+    @property
+    def is_archived(self) -> bool:
+        return self.status == ConversationStatus.ARCHIVED
+
+    def archive(self):
+        self.status = ConversationStatus.ARCHIVED
+        self.save(update_fields=['status', 'updated_at'])
+
+    @property
+    def messages_count(self) -> int:
+        return self.messages.count()
+
+    def get_last_message(self):
+        return self.messages.order_by('-created_at').first()
+
 
 class AIMessage(TimeStampedModel):
     '''
@@ -190,6 +209,22 @@ class AIMessage(TimeStampedModel):
 
     def __str__(self):
         return f'{self.role}: {self.content[:40]}'
+
+    @property
+    def is_user(self) -> bool:
+        return self.role == MessageRole.USER
+
+    @property
+    def is_assistant(self) -> bool:
+        return self.role == MessageRole.ASSISTANT
+
+    @property
+    def is_tool(self) -> bool:
+        return self.role == MessageRole.TOOL
+
+    @property
+    def is_system(self) -> bool:
+        return self.role == MessageRole.SYSTEM
 
 
 class AISummary(TenantModel):

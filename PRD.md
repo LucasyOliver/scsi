@@ -2491,13 +2491,13 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 14 — IA: chat e streaming
 
-- [ ] Criar `AIConversation`.
-- [ ] Criar `AIMessage`.
-- [ ] Persistir múltiplas sessões.
-- [ ] Implementar streaming.
-- [ ] Implementar Markdown seguro.
-- [ ] Implementar limites de contexto.
-- [ ] Implementar tratamento de erro.
+- [X] Criar `AIConversation`.
+- [X] Criar `AIMessage`.
+- [X] Persistir múltiplas sessões.
+- [X] Implementar streaming.
+- [X] Implementar Markdown seguro.
+- [X] Implementar limites de contexto.
+- [X] Implementar tratamento de erro.
 
 ### Sprint 15 — Notificações
 
