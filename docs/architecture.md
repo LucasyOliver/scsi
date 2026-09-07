@@ -132,3 +132,20 @@ O subsistema de IA opera de forma segura e não confiável:
    - Nenhuma porta de banco ou fila é exposta no host da VPS.
 3. **`scsi_v1_egress` (Overlay / Saída Restrita):**
    - Utilizada pelos containers que precisam acessar serviços externos (Traefik para ACME/Cloudflare, Celery worker/App para OpenAI e envio de emails).
+
+---
+
+## 7. Governança e Administração Técnica (Django Admin)
+
+- **Branding Personalizado:** Painel administrativo unificado sob o título *SCSI Digital — Administração* e título de índice *Painel de Controle e Gestão Multi-Tenant*.
+- **Tenant Scoping no Admin:** Usuários staff que não possuem perfil de superusuário têm sua navegação e formulários restritos ao tenant ativo (`TenantModelAdmin` e `TenantTabularInline`). Chaves estrangeiras e seletores de formulários bloqueiam visibilidade e vinculação de registros de outros tenants.
+- **Painel Celery Restrito:** O `dj-celery-panel` (`/admin/celery/`) é protegido para exibição e consumo exclusivo de superusuários técnicos (`REQUIRE_SUPERUSER=True`), impedindo vazamento de telemetria operacional a usuários de negócio.
+
+---
+
+## 8. Interface do Usuário e Padrões Visuais (ConcreteOS)
+
+- **Design System:** Implementado com base na especificação de design ConcreteOS (`design_system/design-system.html`).
+- **Estados Visuais Padronizados:** Telas transacionais implementam estados de loading não-bloqueante, empty states orientativos com CTA, badges semânticos de status e páginas de erro customizadas (403 Acesso Negado, 404 Não Encontrado e 500 Falha de Servidor).
+- **Acessibilidade e Responsividade:** Suporte completo a leitores de tela com landmarks ARIA (`banner`, `main`, `contentinfo`), atalho skip to content (`#main-content`), navegação móvel retrátil com menu gaveta e alertas dismissíveis com feedback em tempo real.
+

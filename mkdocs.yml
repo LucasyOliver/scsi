@@ -58,12 +58,28 @@ markdown_extensions:
 nav:
   - Início: index.md
   - PRD (Requisitos): PRD.md
-  - Arquitetura: architecture.md
-  - Diagramas de Fluxo (Mermaid): diagrams.md
-  - Convenções de Código: conventions.md
-  - Glossário & Nomenclatura: naming_and_domain.md
-  - Matriz de Permissões: permissions_matrix.md
-  - Validação do Design System: design_system_validation.md
+  - Arquitetura & Sistema:
+      - Visão Geral da Arquitetura: architecture.md
+      - Catálogo de Apps: apps.md
+      - Modelos de Dados & ERD: models.md
+      - Isolamento Multi-Tenancy: multi_tenancy.md
+      - Inteligência Artificial (LangGraph): ai.md
+      - Celery, Filas & Scheduler: celery.md
+      - Matriz de Permissões: permissions_matrix.md
+      - Diagramas de Fluxo (Mermaid): diagrams.md
+      - Convenções de Código: conventions.md
+      - Glossário & Nomenclatura: naming_and_domain.md
+      - Validação do Design System: design_system_validation.md
+  - Infraestrutura & Operação:
+      - Docker Compose (Local): compose.md
+      - Docker Swarm (Produção): swarm.md
+      - Topologia e Segurança de Redes: networks.md
+      - Gestão de Segredos: secrets.md
+      - Traefik, TLS & Cloudflare: tls_cloudflare.md
+      - Manual de Deploy: deploy.md
+      - Políticas de Backup: backup.md
+      - Recuperação de Desastres: disaster_recovery.md
+      - Guia de Troubleshooting: troubleshooting.md
   - Decisões Arquiteturais (ADRs):
       - Catálogo de ADRs: adr/index.md
       - ADR-001 Shared DB/Schema: adr/ADR-001-shared-database-shared-schema.md

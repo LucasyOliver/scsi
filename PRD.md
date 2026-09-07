@@ -2531,21 +2531,21 @@ Swarm, Traefik, TLS, Cloudflare, backups, hardening e operação.
 
 ### Sprint 18 — Documentação
 
-- [ ] Documentar arquitetura.
-- [ ] Documentar apps.
-- [ ] Documentar modelos.
-- [ ] Documentar multi-tenancy.
-- [ ] Documentar IA.
-- [ ] Documentar Celery.
-- [ ] Documentar Compose.
-- [ ] Documentar Swarm.
-- [ ] Documentar redes.
-- [ ] Documentar secrets.
-- [ ] Documentar TLS/Cloudflare.
-- [ ] Documentar deploy.
-- [ ] Documentar backup.
-- [ ] Documentar recuperação.
-- [ ] Documentar troubleshooting.
+- [X] Documentar arquitetura.
+- [X] Documentar apps.
+- [X] Documentar modelos.
+- [X] Documentar multi-tenancy.
+- [X] Documentar IA.
+- [X] Documentar Celery.
+- [X] Documentar Compose.
+- [X] Documentar Swarm.
+- [X] Documentar redes.
+- [X] Documentar secrets.
+- [X] Documentar TLS/Cloudflare.
+- [X] Documentar deploy.
+- [X] Documentar backup.
+- [X] Documentar recuperação.
+- [X] Documentar troubleshooting.
 
 ### Sprint 19 — Docker Swarm, Traefik, Cloudflare e deploy
 
